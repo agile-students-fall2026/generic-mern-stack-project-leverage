@@ -1,6 +1,8 @@
+import 'dotenv/config'
 import express from 'express'
 import morgan from 'morgan'
 import cors from 'cors'
+import mongoose from 'mongoose'
 import authRouter from './routes/auth.js'
 import landlordRouter from './routes/landlord.js'
 import apartmentChecksRouter from './routes/apartmentChecks.js'
@@ -17,6 +19,14 @@ import followedAreasRouter from './routes/followedAreas.js'
 import areasRouter from './routes/areas.js'
 import comparablesRouter from './routes/comparables.js'
 const app = express()
+
+// connect to MongoDB Atlas; tests use a separate database so they never touch the app's data
+mongoose
+  .connect(process.env.MONGODB_URI, {
+    dbName: process.env.NODE_ENV === 'test' ? 'leverage-test' : 'leverage',
+  })
+  .then(() => console.log('Connected to MongoDB'))
+  .catch(err => console.error(`Failed to connect to MongoDB: ${err}`))
 
 // log requests, but not during tests
 app.use(morgan('dev', { skip: (req, res) => process.env.NODE_ENV === 'test' }))
