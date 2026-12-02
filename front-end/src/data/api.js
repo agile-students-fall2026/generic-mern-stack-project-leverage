@@ -3,13 +3,29 @@
 
 const SERVER_HOSTNAME = import.meta.env.VITE_SERVER_HOSTNAME
 
+const TOKEN_KEY = 'leverage-token'
+
+// the login token, kept in the browser like the professor's example
+export function saveToken(token) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
 // Calls the Express back-end. Pass { method: 'POST', body: {...} } to send data.
 export async function request(path, options = {}) {
-  const settings = { method: options.method || 'GET' }
+  const settings = { method: options.method || 'GET', headers: {} }
 
   if (options.body) {
-    settings.headers = { 'Content-Type': 'application/json' }
+    settings.headers['Content-Type'] = 'application/json'
     settings.body = JSON.stringify(options.body)
+  }
+
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) {
+    settings.headers.Authorization = `JWT ${token}`
   }
 
   const response = await fetch(`${SERVER_HOSTNAME}${path}`, settings)

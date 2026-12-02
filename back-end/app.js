@@ -3,6 +3,8 @@ import express from 'express'
 import morgan from 'morgan'
 import cors from 'cors'
 import mongoose from 'mongoose'
+import passport from 'passport'
+import jwtStrategy from './config/jwt-config.js'
 import authRouter from './routes/auth.js'
 import landlordRouter from './routes/landlord.js'
 import apartmentChecksRouter from './routes/apartmentChecks.js'
@@ -27,6 +29,10 @@ mongoose
   })
   .then(() => console.log('Connected to MongoDB'))
   .catch(err => console.error(`Failed to connect to MongoDB: ${err}`))
+
+// check JWTs on routes that use requireAuth
+passport.use(jwtStrategy)
+app.use(passport.initialize())
 
 // log requests, but not during tests
 app.use(morgan('dev', { skip: (req, res) => process.env.NODE_ENV === 'test' }))
