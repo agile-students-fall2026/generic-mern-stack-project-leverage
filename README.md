@@ -135,11 +135,14 @@ In a terminal, from the repository root:
 
 ```bash
 cd back-end
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-The Express server starts on http://localhost:3000 and prints `Server running on port: 3000`. Leave this terminal running. Opening http://localhost:3000 in a browser shows `Leverage back-end is running`.
+Fill in `back-end/.env` with the database connection string and JWT secret, which are shared in the team's Discord channel. Never commit this file: `.env` files are listed in `.gitignore`.
+
+The Express server starts on [http://localhost:3000](http://localhost:3000) and prints `Server running on port: 3000`. Leave this terminal running. Opening [http://localhost:3000](http://localhost:3000) in a browser shows `Leverage back-end is running`.
 
 ### 3. Run the front-end
 
