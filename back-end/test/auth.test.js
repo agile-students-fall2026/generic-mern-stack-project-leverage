@@ -154,8 +154,14 @@ describe('Auth routes', () => {
       expect(res).to.be.json
       expect(res.body.status).to.equal('Logged out')
     })
-  })
 
+    it('GET /auth/me returns 401 without a token', async () => {
+      const res = await request.execute(app).get('/auth/me')
+
+      expect(res).to.have.status(401)
+    })
+  })
+  
   describe('POST /auth/forgot-password', () => {
     it('gives the same reply for an email with an account', async () => {
       const res = await request
