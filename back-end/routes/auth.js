@@ -1,5 +1,6 @@
 import express from 'express'
 import fs from 'fs'
+import requireAuth from '../middleware/auth.js'
 
 // load the existing users once, when the server starts
 const users = JSON.parse(
@@ -63,6 +64,16 @@ router.post('/login', (req, res) => {
 
   // send the user back without the password
   res.json({ id: user.id, name: user.name, email: user.email, role: user.role })
+})
+
+// the logged-in user's details, read from their token
+router.get('/me', requireAuth, (req, res) => {
+  res.json({
+    id: req.user._id,
+    name: req.user.name,
+    email: req.user.email,
+    role: req.user.role,
+  })
 })
 
 router.post('/logout', (req, res) => {
