@@ -131,18 +131,36 @@ cd generic-mern-stack-project-leverage
 
 ### 2. Run the back-end
 
-In a terminal, from the repository root:
+The back-end stores its data in a MongoDB Atlas database, so it needs two secrets: the database connection string and the JWT secret used for logging in.
 
-```bash
-cd back-end
-cp .env.example .env
-npm install
-npm run dev
-```
+1. Get the real `.env` file for the back-end from the team's Discord channel (the course admins have it too), and put it in `back-end/` as `back-end/.env`. If you only have the values, make the file from the example instead and fill them in:
 
-Fill in `back-end/.env` with the database connection string and JWT secret, which are shared in the team's Discord channel. Never commit this file: `.env` files are listed in `.gitignore`.
+   ```bash
+   cd back-end
+   cp .env.example .env
+   ```
 
-The Express server starts on [http://localhost:3000](http://localhost:3000) and prints `Server running on port: 3000`. Leave this terminal running. Opening [http://localhost:3000](http://localhost:3000) in a browser shows `Leverage back-end is running`.
+   `back-end/.env` must have `MONGODB_URI`, `JWT_SECRET` and `JWT_EXP_DAYS=7`. Never commit this file or paste its values anywhere: `.env` files are listed in `.gitignore`.
+
+2. In a terminal, from the repository root, install the packages and load the starting data once:
+
+   ```bash
+   cd back-end
+   npm install
+   npm run seed
+   ```
+
+   `npm run seed` replaces what is in the database with the demo data from `back-end/data/` (the demo user Maya and her bank connection, Reliability Report and share links). It prints a line for each kind of data it adds. Run it again any time you want to reset the demo data, but tell the team first, because it also removes any accounts made since.
+
+3. Start the server:
+
+   ```bash
+   npm run dev
+   ```
+
+The Express server starts on [http://localhost:3000](http://localhost:3000) and prints `Server running on port: 3000` and `Connected to MongoDB`. Leave this terminal running. Opening [http://localhost:3000](http://localhost:3000) in a browser shows `Leverage back-end is running`.
+
+**Demo log in:** `maya.rahman@example.com` / `password123`. This account is added by `npm run seed`.
 
 ### 3. Run the front-end
 
@@ -175,6 +193,8 @@ Inside `back-end/`:
 - `npm test` runs the unit tests (mocha and chai)
 - `npm run coverage` runs the unit tests and shows how much of the back-end code they cover (c8)
 
+The tests use the same `back-end/.env`, but run against a separate `leverage-test` database, so they never change the app's data or the demo data. Each test creates the users and data it needs, so the tests don't depend on `npm run seed`.
+
 ### Other commands
 
 Inside `front-end/`:
@@ -200,9 +220,11 @@ Before opening a pull request, run `npm run lint` and `npm run build` inside `fr
 
 ### Data
 
-All of the app's data comes from the Express back-end in `back-end/`. Its routes return mock JSON from the files in `back-end/data/`, and the front-end loads everything through `front-end/src/data/api.js`. No account is needed to run the app.
+All of the app's data comes from the Express back-end in `back-end/`, and the front-end loads everything through `front-end/src/data/api.js`.
 
-Forms send their data to the back-end, but nothing is stored permanently yet. A database will be added in Sprint 3, so any changes are lost when the back-end restarts.
+The back-end stores its data in a MongoDB Atlas database using mongoose, with one model per kind of data in `back-end/models/`. Data now persists: anything you save, such as a bank connection, report sections or share links, is still there after the back-end restarts. A renter's own data (their bank connection, report and share links) needs a logged-in account, so log in as the demo user or sign up first.
+
+The JSON files in `back-end/data/` are the starting data that `npm run seed` loads into the database.
 
 Static files are served from `back-end/public/` at http://localhost:3000/static/ (for example, http://localhost:3000/static/about.txt).
 
