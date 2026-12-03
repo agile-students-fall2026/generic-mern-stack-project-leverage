@@ -1,6 +1,7 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
+import { getToken } from './helpers.js'
 
 use(chaiHttp)
 
@@ -56,11 +57,20 @@ describe('apartment check routes', () => {
     })
   })
 
-  describe('POST /apartment-checks', () => {
+  describe('POST /apartment-checks', function () {
+    // the first database request can take a few seconds while the app connects
+    this.timeout(10000)
+
+    // a new user, so the saved checks never mix with other data
+    let token
+    before(async () => {
+      token = await getToken()
+    })
     it('returns the fair-price result for an apartment', done => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send(astoriaApartment)
         .end((err, res) => {
           expect(err).to.be.null
@@ -78,6 +88,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, address: '88 Wilson Ave, NY 11237' })
         .end((err, res) => {
           expect(err).to.be.null
@@ -91,6 +102,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, bedrooms: 0 })
         .end((err, res) => {
           expect(err).to.be.null
@@ -104,6 +116,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, askingRent: undefined })
         .end((err, res) => {
           expect(err).to.be.null
@@ -119,6 +132,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, address: '123 Main St' })
         .end((err, res) => {
           expect(err).to.be.null
@@ -132,6 +146,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ address: astoriaApartment.address, askingRent: 2600 })
         .end((err, res) => {
           expect(err).to.be.null
@@ -147,6 +162,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, bedrooms: 7 })
         .end((err, res) => {
           expect(err).to.be.null
@@ -159,6 +175,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, bedrooms: 'two' })
         .end((err, res) => {
           expect(err).to.be.null
@@ -171,6 +188,7 @@ describe('apartment check routes', () => {
       request
         .execute(app)
         .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
         .send({ ...astoriaApartment, bathrooms: 0 })
         .end((err, res) => {
           expect(err).to.be.null
