@@ -1,6 +1,7 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
+import { getToken } from './helpers.js'
 
 use(chaiHttp)
 
@@ -22,16 +23,7 @@ describe('share links routes', function () {
   let token
   let savedLink
   before(async () => {
-    const res = await request
-      .execute(app)
-      .post('/auth/signup')
-      .send({
-        name: 'Share Test',
-        email: `share-${Date.now()}@example.com`,
-        password: 'password123',
-        role: 'renter',
-      })
-    token = res.body.token
+    token = await getToken()
 
     // A link to rename and turn off in the tests below.
     savedLink = newLink()
@@ -101,6 +93,37 @@ describe('share links routes', function () {
     expect(res.body.error).to.equal(
       'The link name must be 60 characters or fewer.',
     )
+  })
+
+  // Each link ID can only be used once.
+  it('POST /share-links rejects a link ID that already exists', async () => {
+    const res = await request
+      .execute(app)
+      .post('/share-links')
+      .set('Authorization', `JWT ${token}`)
+      .send(savedLink)
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('This link already exists.')
+  })
+
+  // The link ID must look like the ones the app makes.
+  it('POST /share-links rejects an ID that is not valid', async () => {
+    const res = await request
+      .execute(app)
+      .post('/share-links')
+      .set('Authorization', `JWT ${token}`)
+      .send({ ...newLink(), id: '../admin' })
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('The link ID is not valid.')
+  })
+
+  // Creating a link needs a logged-in renter.
+  it('POST /share-links without a token returns 401', async () => {
+    const res = await request.execute(app).post('/share-links').send(newLink())
+
+    expect(res).to.have.status(401)
   })
 
   // The share links belong to a logged-in renter.
@@ -194,20 +217,12 @@ describe('share links routes', function () {
 
   // Another renter cannot change this renter's link.
   it("returns 404 when updating another renter's link", async () => {
-    const otherRes = await request
-      .execute(app)
-      .post('/auth/signup')
-      .send({
-        name: 'Other Renter',
-        email: `share-other-${Date.now()}@example.com`,
-        password: 'password123',
-        role: 'renter',
-      })
+    const otherToken = await getToken()
 
     const res = await request
       .execute(app)
       .post(`/share-links/${savedLink.id}`)
-      .set('Authorization', `JWT ${otherRes.body.token}`)
+      .set('Authorization', `JWT ${otherToken}`)
       .send({ active: true })
 
     expect(res).to.have.status(404)
