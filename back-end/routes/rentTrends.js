@@ -1,19 +1,21 @@
 import express from 'express'
-import fs from 'fs'
-
-// load the rent trends once, when the server starts
-const rentTrends = JSON.parse(
-  fs.readFileSync(new URL('../data/rent-trends.json', import.meta.url)),
-)
+import RentTrend from '../models/RentTrend.js'
 
 const router = express.Router()
 
-router.get('/:areaId', (req, res) => {
-  const trend = rentTrends.find(item => item.areaId === req.params.areaId)
-  if (!trend) {
-    return res.status(404).json({ error: 'No rent trend for this area' })
+// the rent trend for one area, loaded from the database
+router.get('/:areaId', async (req, res) => {
+  try {
+    const trend = await RentTrend.findOne({ areaId: req.params.areaId })
+      .select('areaId points -_id')
+      .lean()
+    if (!trend) {
+      return res.status(404).json({ error: 'No rent trend for this area' })
+    }
+    res.json(trend)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load the rent trend.' })
   }
-  res.json(trend)
 })
 
 export default router
