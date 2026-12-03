@@ -1,69 +1,65 @@
 import express from 'express'
-import fs from 'fs'
+import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
-
-// load the existing users once, when the server starts
-const users = JSON.parse(
-  fs.readFileSync(new URL('../data/users.json', import.meta.url)),
-)
+import validate from '../middleware/validate.js'
+import User from '../models/User.js'
 
 const router = express.Router()
 
-router.post('/signup', (req, res) => {
-  const { name, email, password, role } = req.body
+const MISSING_FIELDS = 'Please fill in your name, email and password.'
 
-  // 1. everything filled in
-  if (!name || !email || !password) {
-    return res
-      .status(400)
-      .json({ error: 'Please fill in your name, email and password.' })
+router.post(
+  '/signup',
+  body('name').trim().notEmpty().withMessage(MISSING_FIELDS),
+  body('email').trim().notEmpty().withMessage(MISSING_FIELDS),
+  body('password').notEmpty().withMessage(MISSING_FIELDS),
+  body('email').isEmail().withMessage('Please enter a valid email address.'),
+  body('password')
+    .isLength({ min: 8 })
+    .withMessage('Your password must be at least 8 characters.'),
+  body('role')
+    .isIn(['renter', 'landlord'])
+    .withMessage('Please choose renter or landlord.'),
+  validate,
+  async (req, res) => {
+    const { name, password, role } = req.body
+    const email = req.body.email.toLowerCase()
+
+    try {
+      // email isn't already used
+      if (await User.findOne({ email })) {
+        return res
+          .status(400)
+          .json({ error: 'An account with this email already exists.' })
+      }
+
+      // the User model hashes the password before saving
+      const user = await new User({ name, email, password, role }).save()
+      res.status(201).json(user.toAuthJSON())
+    } catch (err) {
+      res.status(500).json({ error: 'Could not create the account.' })
+    }
+  },
+)
+
+router.post('/login', async (req, res) => {
+  const email = String(req.body.email || '')
+    .trim()
+    .toLowerCase()
+  const password = String(req.body.password || '')
+
+  try {
+    const user = await User.findOne({ email })
+
+    // same message for an unknown email and a wrong password
+    if (!user || !password || !user.validPassword(password)) {
+      return res.status(401).json({ error: 'Incorrect email or password.' })
+    }
+
+    res.json(user.toAuthJSON())
+  } catch (err) {
+    res.status(500).json({ error: 'Could not log in.' })
   }
-
-  // 2. role is one of the two allowed
-  if (role !== 'renter' && role !== 'landlord') {
-    return res.status(400).json({ error: 'Please choose renter or landlord.' })
-  }
-
-  // 3. password is at least 8 characters (same as the form's minLength)
-  if (password.length < 8) {
-    return res
-      .status(400)
-      .json({ error: 'Your password must be at least 8 characters.' })
-  }
-
-  // 4. email isn't already used (ignore capital letters)
-  const emailTaken = users.some(
-    user => user.email.toLowerCase() === email.toLowerCase(),
-  )
-  if (emailTaken) {
-    return res
-      .status(400)
-      .json({ error: 'An account with this email already exists.' })
-  }
-
-  // all good: remember the new user until the server restarts
-  const newUser = { id: `user-${Date.now()}`, name, email, password, role }
-  users.push(newUser)
-
-  // send it back without the password
-  res.status(201).json({ id: newUser.id, name, email, role })
-})
-
-router.post('/login', (req, res) => {
-  const { email, password } = req.body
-
-  // find the user with this email (ignore capital letters)
-  const user = users.find(
-    u => u.email.toLowerCase() === (email || '').toLowerCase(),
-  )
-
-  // no such user, or wrong password
-  if (!user || user.password !== password) {
-    return res.status(401).json({ error: 'Incorrect email or password.' })
-  }
-
-  // send the user back without the password
-  res.json({ id: user.id, name: user.name, email: user.email, role: user.role })
 })
 
 // the logged-in user's details, read from their token
