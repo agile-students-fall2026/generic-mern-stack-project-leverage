@@ -4,57 +4,84 @@ import app from '../app.js'
 
 use(chaiHttp)
 
-describe('bank connection routes', () => {
-  // The bank connection starts in the disconnected state.
-  it('GET /bank-connection returns the starting state', done => {
-    request
+describe('bank connection routes', function () {
+  // The first database request can take a few seconds while the app connects.
+  this.timeout(10000)
+
+  // Sign up a new renter, so these tests never depend on other data.
+  let token
+  before(async () => {
+    const res = await request
+      .execute(app)
+      .post('/auth/signup')
+      .send({
+        name: 'Bank Test',
+        email: `bank-${Date.now()}@example.com`,
+        password: 'password123',
+        role: 'renter',
+      })
+    token = res.body.token
+  })
+
+  // A new renter starts with no bank connected.
+  it('GET /bank-connection returns not connected for a new renter', async () => {
+    const res = await request
       .execute(app)
       .get('/bank-connection')
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(200)
-        expect(res.body).to.deep.equal({ connected: false })
-        done()
-      })
+      .set('Authorization', `JWT ${token}`)
+
+    expect(res).to.have.status(200)
+    expect(res.body).to.deep.equal({ connected: false })
   })
 
-  // Connecting should save the demo bank connection.
-  it('POST /bank-connection connects the demo bank', done => {
-    request
+  // Connecting should save the demo bank for this renter.
+  it('POST /bank-connection connects the demo bank', async () => {
+    const res = await request
       .execute(app)
       .post('/bank-connection')
+      .set('Authorization', `JWT ${token}`)
       .send({})
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(200)
-        expect(res.body).to.deep.equal({ connected: true })
 
-        request
-          .execute(app)
-          .get('/bank-connection')
-          .end((getErr, getRes) => {
-            expect(getErr).to.be.null
-            expect(getRes.body).to.deep.equal({
-              connected: true,
-              bankName: 'Chase',
-            })
-            done()
-          })
-      })
+    expect(res).to.have.status(200)
+    expect(res.body).to.deep.equal({ connected: true })
+
+    const getRes = await request
+      .execute(app)
+      .get('/bank-connection')
+      .set('Authorization', `JWT ${token}`)
+
+    expect(getRes.body).to.deep.equal({ connected: true, bankName: 'Chase' })
   })
 
-  // Disconnecting should clear the saved bank name.
-  it('POST /bank-connection disconnects the bank', done => {
-    request
+  // Disconnecting should save the disconnected state.
+  it('POST /bank-connection disconnects the bank', async () => {
+    const res = await request
       .execute(app)
       .post('/bank-connection')
+      .set('Authorization', `JWT ${token}`)
       .send({ connected: false })
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(200)
-        expect(res.body).to.deep.equal({ connected: false })
-        done()
-      })
+
+    expect(res).to.have.status(200)
+    expect(res.body).to.deep.equal({ connected: false })
+  })
+
+  // Only true or false is accepted.
+  it('POST /bank-connection rejects a connected value that is not true or false', async () => {
+    const res = await request
+      .execute(app)
+      .post('/bank-connection')
+      .set('Authorization', `JWT ${token}`)
+      .send({ connected: 'maybe' })
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Connected must be true or false.')
+  })
+
+  // The bank connection belongs to a logged-in renter.
+  it('GET /bank-connection without a token returns 401', async () => {
+    const res = await request.execute(app).get('/bank-connection')
+
+    expect(res).to.have.status(401)
   })
 })
 
