@@ -3,10 +3,6 @@ import fs from 'fs'
 import requireAuth from '../middleware/auth.js'
 import ApartmentCheck from '../models/ApartmentCheck.js'
 
-// load the apartment checks once, when the server starts
-const apartmentChecks = JSON.parse(
-  fs.readFileSync(new URL('../data/apartment-checks.json', import.meta.url)),
-)
 // load the areas, used to work out which area an address is in
 const areas = JSON.parse(
   fs.readFileSync(new URL('../data/areas.json', import.meta.url)),
@@ -36,23 +32,33 @@ function isWholeNumberBetween(value, lowest, highest) {
 }
 const router = express.Router()
 
-// all checks, newest first
-router.get('/', (req, res) => {
-  const checks = [...apartmentChecks].sort((a, b) =>
-    b.checkedOn.localeCompare(a.checkedOn),
-  )
-  res.json(checks)
+// the logged-in user's checks, newest first
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const checks = await ApartmentCheck.find({ user: req.user._id }).sort({
+      checkedOn: -1,
+      createdAt: -1,
+    })
+    res.json(checks)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your apartment checks.' })
+  }
 })
 
-// one check by its id
-router.get('/:checkId', (req, res) => {
-  const checkId = req.params.checkId
-  const check = apartmentChecks.find(savedCheck => savedCheck.id === checkId)
-
-  if (check) {
-    res.json(check)
-  } else {
-    res.status(404).json({ error: 'Apartment check not found.' })
+// one of the logged-in user's checks by its id
+router.get('/:checkId', requireAuth, async (req, res) => {
+  try {
+    const check = await ApartmentCheck.findOne({
+      id: req.params.checkId,
+      user: req.user._id,
+    })
+    if (check) {
+      res.json(check)
+    } else {
+      res.status(404).json({ error: 'Apartment check not found.' })
+    }
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your apartment check.' })
   }
 })
 
