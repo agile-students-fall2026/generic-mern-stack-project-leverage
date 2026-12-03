@@ -114,6 +114,10 @@ export function saveReportSections(sections) {
     body: { sections },
   })
 }
+// adds the latest payments to the renter's report and returns the updated report
+export function refreshReport() {
+  return request('/report/refresh', { method: 'POST' })
+}
 
 export function getShareLinks() {
   return request('/share-links')

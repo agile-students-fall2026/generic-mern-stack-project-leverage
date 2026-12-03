@@ -8,7 +8,7 @@ import Toggle from '../components/ui/Toggle.jsx'
 import SharePopup from '../components/SharePopup.jsx'
 import { clearBankConnection, isBankConnected } from '../data/bankConnection.js'
 import { formatDate } from '../data/format.js'
-import { getReport, saveReportSections } from '../data/api.js'
+import { getReport, refreshReport, saveReportSections } from '../data/api.js'
 
 // Build the shareable sections from the report data.
 function buildSections(report) {
@@ -36,6 +36,7 @@ export default function ReliabilityReport() {
   const [report, setReport] = useState(null)
   const [hiddenSections, setHiddenSections] = useState([])
   const [sharing, setSharing] = useState(false)
+  const [refreshStatus, setRefreshStatus] = useState('idle')
   const navigate = useNavigate()
   const [bankConnected, setBankConnected] = useState(null)
 
@@ -82,6 +83,17 @@ export default function ReliabilityReport() {
     saveReportSections(selectedSections)
   }
 
+  // Add the latest payments to the report and show the new verified date.
+  const handleRefresh = async () => {
+    setRefreshStatus('refreshing')
+    try {
+      setReport(await refreshReport())
+      setRefreshStatus('idle')
+    } catch {
+      setRefreshStatus('failed')
+    }
+  }
+
   // Clear the saved connection and return to Connect Bank.
   const handleDisconnect = async () => {
     await clearBankConnection()
@@ -95,10 +107,25 @@ export default function ReliabilityReport() {
         subtitle="This is what a landlord sees when you share it."
       />
 
-      {/* Show which bank account and date were verified. */}
-      <p className="mb-4 inline-block border border-accent bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent">
-        ✓ Verified with {report.bankName} on {formatDate(report.verifiedOn)}
-      </p>
+      {/* Show which bank account and date were verified, with a button to refresh it. */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <p className="inline-block border border-accent bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent">
+          ✓ Verified with {report.bankName} on {formatDate(report.verifiedOn)}
+        </p>
+        <button
+          type="button"
+          onClick={handleRefresh}
+          disabled={refreshStatus === 'refreshing'}
+          className="text-sm font-semibold text-accent underline-offset-4 hover:underline disabled:opacity-40"
+        >
+          {refreshStatus === 'refreshing' ? 'Refreshing…' : 'Refresh report'}
+        </button>
+      </div>
+      {refreshStatus === 'failed' && (
+        <p className="-mt-2 mb-4 text-sm text-negative" role="status">
+          Couldn&apos;t refresh your report. Try again.
+        </p>
+      )}
 
       {/* Preview only the sections that are switched on. */}
       <Card>
