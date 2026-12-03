@@ -4,6 +4,7 @@ import mongoose from 'mongoose'
 import User from './models/User.js'
 import BankConnection from './models/BankConnection.js'
 import Report from './models/Report.js'
+import ShareLink from './models/ShareLink.js'
 
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
@@ -14,6 +15,9 @@ const bankConnection = JSON.parse(
 )
 const report = JSON.parse(
   fs.readFileSync(new URL('./data/report.json', import.meta.url)),
+)
+const shareLinks = JSON.parse(
+  fs.readFileSync(new URL('./data/share-links.json', import.meta.url)),
 )
 
 async function seed() {
@@ -42,6 +46,13 @@ async function seed() {
   await Report.deleteMany({})
   await Report.create({ user: maya._id, ...report })
   console.log("Added Maya's report")
+
+  // Maya's share links, one on and one off
+  await ShareLink.deleteMany({})
+  for (const link of shareLinks) {
+    await ShareLink.create({ user: maya._id, ...link })
+  }
+  console.log(`Added ${shareLinks.length} share links`)
   await mongoose.disconnect()
 }
 
