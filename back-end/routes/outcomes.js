@@ -3,6 +3,7 @@ import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
 import Outcome, { OUTCOME_VALUES } from '../models/Outcome.js'
+import ApartmentCheck from '../models/ApartmentCheck.js'
 
 const router = express.Router()
 
@@ -14,6 +15,32 @@ const toJSON = saved => ({
   updatedAt: saved.updatedAt,
 })
 
+// all of the logged-in renter's outcomes, newest first, for the Past negotiations screen
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const outcomes = await Outcome.find({ user: req.user._id }).sort({
+      updatedAt: -1,
+    })
+
+    // the renter's apartment checks these outcomes are for, to show each address
+    const checks = await ApartmentCheck.find({
+      user: req.user._id,
+      id: { $in: outcomes.map(saved => saved.checkId) },
+    })
+
+    const list = outcomes.map(saved => {
+      const check = checks.find(item => item.id === saved.checkId)
+      return {
+        checkId: saved.checkId,
+        address: check ? check.address : null,
+        ...toJSON(saved),
+      }
+    })
+    res.json(list)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your past negotiations.' })
+  }
+})
 // the logged-in renter's saved outcome for one apartment check, or null if there isn't one
 router.get('/:checkId', requireAuth, async (req, res) => {
   try {
