@@ -1,28 +1,54 @@
 import express from 'express'
-import fs from 'fs'
-
-const report = JSON.parse(
-  fs.readFileSync(new URL('../data/report.json', import.meta.url)),
-)
+import { body } from 'express-validator'
+import requireAuth from '../middleware/auth.js'
+import validate from '../middleware/validate.js'
+import Report, { REPORT_SECTIONS } from '../models/Report.js'
 
 const router = express.Router()
 
-// Return the demo report.
-router.get('/', (req, res) => {
-  res.json(report)
-})
+// Return the logged-in renter's report.
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const report = await Report.findOne({ user: req.user._id })
 
-// Return the sections the renter chose.
-router.post('/sections', (req, res) => {
-  const { sections } = req.body
+    if (!report) {
+      return res.status(404).json({ error: 'Report not found.' })
+    }
 
-  if (!Array.isArray(sections)) {
-    return res
-      .status(400)
-      .json({ error: 'Please provide the selected sections.' })
+    res.json(report)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your report.' })
   }
-
-  res.json({ sections })
 })
+
+// Save the sections the renter chose to share.
+router.post(
+  '/sections',
+  requireAuth,
+  body('sections')
+    .isArray()
+    .withMessage('Please provide the selected sections.'),
+  body('sections.*')
+    .isIn(REPORT_SECTIONS)
+    .withMessage('Please choose only known report sections.'),
+  validate,
+  async (req, res) => {
+    try {
+      const report = await Report.findOneAndUpdate(
+        { user: req.user._id },
+        { sections: req.body.sections },
+        { new: true },
+      )
+
+      if (!report) {
+        return res.status(404).json({ error: 'Report not found.' })
+      }
+
+      res.json({ sections: report.sections })
+    } catch (err) {
+      res.status(500).json({ error: 'Could not save your report sections.' })
+    }
+  },
+)
 
 export default router

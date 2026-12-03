@@ -3,6 +3,7 @@ import fs from 'fs'
 import mongoose from 'mongoose'
 import User from './models/User.js'
 import BankConnection from './models/BankConnection.js'
+import Report from './models/Report.js'
 
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
@@ -10,6 +11,9 @@ const users = JSON.parse(
 )
 const bankConnection = JSON.parse(
   fs.readFileSync(new URL('./data/bank-connection.json', import.meta.url)),
+)
+const report = JSON.parse(
+  fs.readFileSync(new URL('./data/report.json', import.meta.url)),
 )
 
 async function seed() {
@@ -33,6 +37,11 @@ async function seed() {
   await BankConnection.deleteMany({})
   await BankConnection.create({ user: maya._id, ...bankConnection })
   console.log("Added Maya's bank connection")
+
+  // Maya's Reliability Report, with every section shared
+  await Report.deleteMany({})
+  await Report.create({ user: maya._id, ...report })
+  console.log("Added Maya's report")
   await mongoose.disconnect()
 }
 
