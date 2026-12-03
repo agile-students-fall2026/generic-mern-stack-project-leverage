@@ -9,6 +9,7 @@ const menuItems = {
     { label: 'Reliability Report', to: '/report' },
     { label: 'Followed areas', to: '/followed-areas' },
     { label: 'Negotiate', to: '/negotiate' },
+    { label: 'Past negotiations', to: '/past-negotiations' },
     { label: 'Notifications', to: '/notifications' },
     { label: 'Profile', to: '/profile' },
     { label: 'Active share links', to: '/share-links' },

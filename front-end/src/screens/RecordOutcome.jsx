@@ -5,31 +5,7 @@ import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import TextField from '../components/ui/TextField.jsx'
 import { formatDate } from '../data/format.js'
 import { getApartmentCheck, getOutcome, saveOutcome } from '../data/api.js'
-
-const OUTCOMES = [
-  { value: 'rent-lowered', label: 'Rent lowered', asksForFinalRent: true },
-  {
-    value: 'increase-reduced',
-    label: 'Increase reduced',
-    asksForFinalRent: true,
-  },
-  {
-    value: 'accepted-as-proposed',
-    label: 'Accepted as proposed',
-    asksForFinalRent: false,
-  },
-  {
-    value: 'application-accepted',
-    label: 'Application accepted',
-    asksForFinalRent: false,
-  },
-  {
-    value: 'application-rejected',
-    label: 'Application rejected',
-    asksForFinalRent: false,
-  },
-  { value: 'no-response', label: 'No response yet', asksForFinalRent: false },
-]
+import { OUTCOMES } from '../data/outcomes.js'
 
 export default function RecordOutcome() {
   const { checkId } = useParams()
