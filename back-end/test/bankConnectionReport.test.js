@@ -42,7 +42,6 @@ describe('bank connection routes', function () {
       .execute(app)
       .post('/bank-connection')
       .set('Authorization', `JWT ${token}`)
-      .send({})
 
     expect(res).to.have.status(200)
     expect(res.body).to.deep.equal({ connected: true })
@@ -53,6 +52,19 @@ describe('bank connection routes', function () {
       .set('Authorization', `JWT ${token}`)
 
     expect(getRes.body).to.deep.equal({ connected: true, bankName: 'Chase' })
+  })
+
+    // Connecting for the first time creates the renter's report.
+  it('POST /bank-connection creates a report for the renter', async () => {
+    const res = await request
+      .execute(app)
+      .get('/report')
+      .set('Authorization', `JWT ${token}`)
+
+    expect(res).to.have.status(200)
+    expect(res.body.renterFirstName).to.equal('Bank')
+    expect(res.body.bankName).to.equal('Chase')
+    expect(res.body.verifiedOn).to.equal(new Date().toISOString().slice(0, 10))
   })
 
   // Disconnecting should save the disconnected state.
