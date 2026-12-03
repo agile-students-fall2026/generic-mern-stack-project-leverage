@@ -193,6 +193,11 @@ export function saveOutcome(checkId, outcome) {
   return request(`/outcomes/${checkId}`, { method: 'POST', body: outcome })
 }
 
+// all of the logged-in renter's outcomes, newest first
+export function getOutcomes() {
+  return request('/outcomes')
+}
+
 export function saveProfile(profile) {
   return request('/profile', { method: 'POST', body: profile })
 }

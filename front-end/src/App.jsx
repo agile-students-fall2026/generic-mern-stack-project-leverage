@@ -15,6 +15,7 @@ import LogIn from './screens/LogIn.jsx'
 import NegotiationMessage from './screens/NegotiationMessage.jsx'
 import NotFound from './screens/NotFound.jsx'
 import Notifications from './screens/Notifications.jsx'
+import PastNegotiations from './screens/PastNegotiations.jsx'
 import PriceResult from './screens/PriceResult.jsx'
 import Profile from './screens/Profile.jsx'
 import ReceivedReports from './screens/ReceivedReports.jsx'
@@ -51,6 +52,7 @@ export default function App() {
             path="negotiate/:checkId/outcome"
             element={<RecordOutcome />}
           />
+          <Route path="past-negotiations" element={<PastNegotiations />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
         </Route>
