@@ -1,21 +1,17 @@
 import express from 'express'
 import fs from 'fs'
+import { body } from 'express-validator'
+import requireAuth from '../middleware/auth.js'
+import validate from '../middleware/validate.js'
+import ApartmentCheck from '../models/ApartmentCheck.js'
+import Report from '../models/Report.js'
 
-// load the data the message is built from, once, when the server starts
-const apartmentChecks = JSON.parse(
-  fs.readFileSync(new URL('../data/apartment-checks.json', import.meta.url)),
-)
+// areas and comparable apartments are the same for every renter, so they still come from the data files
 const areas = JSON.parse(
-  fs.readFileSync(new URL('../data/areas.json', import.meta.url)),
+  fs.readFileSync(new URL('../data/areas.json', import.meta.url))
 )
 const comparables = JSON.parse(
-  fs.readFileSync(new URL('../data/comparables.json', import.meta.url)),
-)
-const report = JSON.parse(
-  fs.readFileSync(new URL('../data/report.json', import.meta.url)),
-)
-const profile = JSON.parse(
-  fs.readFileSync(new URL('../data/profile.json', import.meta.url)),
+  fs.readFileSync(new URL('../data/comparables.json', import.meta.url))
 )
 
 // same money format as formatRent in the front-end's format.js
@@ -40,7 +36,7 @@ function draftMessage({
 }) {
   const isRenewal = currentRent > 0
   const percent = Math.round(
-    ((proposedRent - check.localAverage) / check.localAverage) * 100,
+    ((proposedRent - check.localAverage) / check.localAverage) * 100
   )
 
   let comparison = 'right at the local average'
@@ -57,15 +53,15 @@ function draftMessage({
   const market = `${comparableCount} comparable ${
     check.bedrooms
   }-bedroom apartments in ${areaName} rent for between ${formatRent(
-    check.rangeLow,
+    check.rangeLow
   )} and ${formatRent(check.rangeHigh)}, and the local average is ${formatRent(
-    check.localAverage,
+    check.localAverage
   )}.`
 
   let rent = `At ${formatRent(proposedRent)}, the rent is ${comparison}.`
   if (isRenewal) {
     const change = Math.round(
-      ((proposedRent - currentRent) / currentRent) * 100,
+      ((proposedRent - currentRent) / currentRent) * 100
     )
     // compare the proposed rent with the current rent
     let changeText = `${change}% higher than`
@@ -75,9 +71,9 @@ function draftMessage({
       changeText = 'the same as'
     }
     rent = `The proposed rent of ${formatRent(
-      proposedRent,
+      proposedRent
     )} is ${changeText} my current ${formatRent(
-      currentRent,
+      currentRent
     )}, and puts it ${comparison}.`
   }
 
@@ -85,22 +81,22 @@ function draftMessage({
 
   if (report) {
     paragraphs.push(
-      `I've also paid rent on time ${report.onTimePayments} out of ${report.totalPayments} months, verified through Leverage, so you can count on me as a reliable tenant.`,
+      `I've also paid rent on time ${report.onTimePayments} out of ${report.totalPayments} months, verified through Leverage, so you can count on me as a reliable tenant.`
     )
   }
 
   if (percent > 0) {
     const target = roundToNearest25(
-      Math.max(check.localAverage, isRenewal ? currentRent : 0),
+      Math.max(check.localAverage, isRenewal ? currentRent : 0)
     )
     paragraphs.push(
       `Would you consider ${formatRent(
-        target,
-      )} a month? I'd be glad to sign at that rent.`,
+        target
+      )} a month? I'd be glad to sign at that rent.`
     )
   } else {
     paragraphs.push(
-      "The rent looks fair for the area, and I'd be glad to move forward.",
+      "The rent looks fair for the area, and I'd be glad to move forward."
     )
   }
 
@@ -110,36 +106,66 @@ function draftMessage({
 
 const router = express.Router()
 
-// receive the Negotiation message form and send back the drafted message
-router.post('/', (req, res) => {
+// check the Negotiation message form before it is used
+const messageChecks = [
+  body('checkId').trim().notEmpty().withMessage('Please choose an apartment.'),
+  body('proposedRent')
+    .isFloat({ gt: 0 })
+    .withMessage('Please enter the proposed rent.')
+    .toFloat(),
+  body('currentRent')
+    .optional({ values: 'falsy' })
+    .isFloat({ gt: 0 })
+    .withMessage('The current rent must be more than $0.')
+    .toFloat(),
+  body('includeReport')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('Include report must be true or false.'),
+]
+
+// draft the message from the logged-in renter's apartment check, report and name
+router.post('/', requireAuth, messageChecks, validate, async (req, res) => {
   const { checkId, currentRent, proposedRent, includeReport } = req.body
 
-  const check = apartmentChecks.find(item => item.id === checkId)
-  if (!check) {
-    return res.status(404).json({ error: 'Apartment check not found.' })
+  try {
+    const check = await ApartmentCheck.findOne({
+      id: checkId,
+      user: req.user._id,
+    })
+    if (!check) {
+      return res.status(404).json({ error: 'Apartment check not found.' })
+    }
+
+    // only load the Reliability Report when the renter wants it in the message
+    let report = null
+    if (includeReport) {
+      report = await Report.findOne({ user: req.user._id })
+    }
+
+    const area = areas.find(item => item.id === check.areaId)
+    // apartments in the same area with the same bedrooms and bathrooms
+    const comparableCount = comparables.filter(
+      item =>
+        item.areaId === check.areaId &&
+        item.bedrooms === check.bedrooms &&
+        item.bathrooms === check.bathrooms
+    ).length
+
+    const message = draftMessage({
+      check,
+      areaName: area ? area.name : '',
+      comparableCount,
+      currentRent: Number(currentRent) || 0,
+      proposedRent,
+      report,
+      firstName: req.user.name.split(' ')[0],
+    })
+
+    res.json({ message })
+  } catch (err) {
+    res.status(500).json({ error: 'Could not draft the message.' })
   }
-
-  const proposed = Number(proposedRent)
-  if (!(proposed > 0)) {
-    return res.status(400).json({ error: 'Please enter the proposed rent.' })
-  }
-
-  const area = areas.find(item => item.id === check.areaId)
-  const comparableCount = comparables.filter(
-    item => item.checkId === check.id,
-  ).length
-
-  const message = draftMessage({
-    check,
-    areaName: area ? area.name : '',
-    comparableCount,
-    currentRent: Number(currentRent) || 0,
-    proposedRent: proposed,
-    report: includeReport ? report : null,
-    firstName: profile.name.split(' ')[0],
-  })
-
-  res.json({ message })
 })
 
 export default router
