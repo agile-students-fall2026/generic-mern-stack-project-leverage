@@ -1,77 +1,104 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
+import { getToken } from './helpers.js'
 
 use(chaiHttp)
 
-describe('outcomes routes', () => {
+describe('outcomes routes', function () {
+  // the first database request can take a few seconds while the app connects
+  this.timeout(10000)
+
+  // a new renter for these tests, so they don't depend on other data
+  let token
+  before(async () => {
+    token = await getToken()
+  })
+
   // A check with no saved outcome should return null.
-  it('GET /outcomes/chk-3 returns null when nothing is saved', done => {
-    request
+  it('GET /outcomes/:checkId returns null when nothing is saved', async () => {
+    const res = await request
       .execute(app)
       .get('/outcomes/chk-3')
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(200)
-        expect(res.body).to.be.null
-        done()
-      })
+      .set('Authorization', `JWT ${token}`)
+    expect(res).to.have.status(200)
+    expect(res.body).to.be.null
   })
 
-  // An unknown check should return a 404.
-  it('GET /outcomes/nope returns 404', done => {
-    request
-      .execute(app)
-      .get('/outcomes/nope')
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(404)
-        expect(res.body.error).to.equal('Apartment check not found.')
-        done()
-      })
-  })
-
-  // A valid outcome should come back with an updatedAt date.
-  it('POST /outcomes/chk-3 returns the outcome', done => {
-    request
+  // A valid outcome should be saved and come back with an updatedAt date.
+  it('POST /outcomes/:checkId saves the outcome', async () => {
+    const res = await request
       .execute(app)
       .post('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', finalRent: 2500, note: 'Agreed' })
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(200)
-        expect(res.body.outcome).to.equal('rent-lowered')
-        expect(res.body.finalRent).to.equal(2500)
-        expect(res.body.note).to.equal('Agreed')
-        expect(res.body.updatedAt).to.be.a('string')
-        done()
-      })
+    expect(res).to.have.status(200)
+    expect(res.body.outcome).to.equal('rent-lowered')
+    expect(res.body.finalRent).to.equal(2500)
+    expect(res.body.note).to.equal('Agreed')
+    expect(res.body.updatedAt).to.be.a('string')
+  })
+
+  // The saved outcome should load again from the database.
+  it('GET /outcomes/:checkId returns the saved outcome', async () => {
+    const res = await request
+      .execute(app)
+      .get('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
+    expect(res).to.have.status(200)
+    expect(res.body.outcome).to.equal('rent-lowered')
+    expect(res.body.finalRent).to.equal(2500)
+  })
+
+  // Saving again for the same apartment should update it, not add another.
+  it('POST /outcomes/:checkId updates an outcome that already exists', async () => {
+    await request
+      .execute(app)
+      .post('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'no-response' })
+    const res = await request
+      .execute(app)
+      .get('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
+    expect(res.body.outcome).to.equal('no-response')
+    expect(res.body.finalRent).to.be.null
+    expect(res.body.note).to.equal('')
+  })
+
+  // Another renter should not see this renter's outcome.
+  it("GET /outcomes/:checkId doesn't show another renter's outcome", async () => {
+    const otherToken = await getToken()
+    const res = await request
+      .execute(app)
+      .get('/outcomes/chk-3')
+      .set('Authorization', `JWT ${otherToken}`)
+    expect(res).to.have.status(200)
+    expect(res.body).to.be.null
   })
 
   // An outcome that isn't one of the choices should return a 400.
-  it('POST /outcomes/chk-3 rejects an invalid outcome', done => {
-    request
+  it('POST /outcomes/:checkId rejects an invalid outcome', async () => {
+    const res = await request
       .execute(app)
       .post('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'banana' })
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(400)
-        expect(res.body.error).to.equal('Please choose an outcome.')
-        done()
-      })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Please choose an outcome.')
   })
 
-  // Posting to an unknown check should return a 404.
-  it('POST /outcomes/nope returns 404', done => {
-    request
+  // Without a token, both routes should return a 401.
+  it('GET /outcomes/:checkId without a token returns 401', async () => {
+    const res = await request.execute(app).get('/outcomes/chk-3')
+    expect(res).to.have.status(401)
+  })
+
+  it('POST /outcomes/:checkId without a token returns 401', async () => {
+    const res = await request
       .execute(app)
-      .post('/outcomes/nope')
+      .post('/outcomes/chk-3')
       .send({ outcome: 'rent-lowered' })
-      .end((err, res) => {
-        expect(err).to.be.null
-        expect(res).to.have.status(404)
-        done()
-      })
+    expect(res).to.have.status(401)
   })
 })

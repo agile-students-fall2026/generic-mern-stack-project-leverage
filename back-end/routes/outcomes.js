@@ -1,54 +1,49 @@
 import express from 'express'
-import fs from 'fs'
-
-// load the apartment checks and saved outcomes once, when the server starts
-const apartmentChecks = JSON.parse(
-  fs.readFileSync(new URL('../data/apartment-checks.json', import.meta.url)),
-)
-const outcomes = JSON.parse(
-  fs.readFileSync(new URL('../data/outcomes.json', import.meta.url)),
-)
-
-// the same choices as the Record outcome screen
-const OUTCOME_VALUES = [
-  'rent-lowered',
-  'increase-reduced',
-  'accepted-as-proposed',
-  'application-accepted',
-  'application-rejected',
-  'no-response',
-]
+import requireAuth from '../middleware/auth.js'
+import Outcome, { OUTCOME_VALUES } from '../models/Outcome.js'
 
 const router = express.Router()
 
-// the saved outcome for one apartment check, or null if there isn't one
-router.get('/:checkId', (req, res) => {
-  const checkId = req.params.checkId
-  if (!apartmentChecks.some(check => check.id === checkId)) {
-    return res.status(404).json({ error: 'Apartment check not found.' })
-  }
-  res.json(outcomes[checkId] ?? null)
+// only the fields the Record outcome screen uses
+const toJSON = saved => ({
+  outcome: saved.outcome,
+  finalRent: saved.finalRent,
+  note: saved.note,
+  updatedAt: saved.updatedAt,
 })
 
-// receive an outcome from the Record outcome form
-router.post('/:checkId', (req, res) => {
-  const checkId = req.params.checkId
+// the logged-in renter's saved outcome for one apartment check, or null if there isn't one
+router.get('/:checkId', requireAuth, async (req, res) => {
+  try {
+    const saved = await Outcome.findOne({
+      user: req.user._id,
+      checkId: req.params.checkId,
+    })
+    res.json(saved ? toJSON(saved) : null)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load the outcome.' })
+  }
+})
+
+// save the Record outcome form for the logged-in renter
+router.post('/:checkId', requireAuth, async (req, res) => {
   const { outcome, finalRent, note } = req.body
 
-  if (!apartmentChecks.some(check => check.id === checkId)) {
-    return res.status(404).json({ error: 'Apartment check not found.' })
-  }
   if (!OUTCOME_VALUES.includes(outcome)) {
     return res.status(400).json({ error: 'Please choose an outcome.' })
   }
 
-  // not saved anywhere yet; the database comes in Sprint 3
-  res.json({
-    outcome,
-    finalRent: finalRent ?? null,
-    note: note ?? '',
-    updatedAt: new Date().toISOString(),
-  })
+  try {
+    // a second save for the same apartment updates the first one instead of adding another
+    const saved = await Outcome.findOneAndUpdate(
+      { user: req.user._id, checkId: req.params.checkId },
+      { outcome, finalRent: finalRent ?? null, note: note ?? '' },
+      { upsert: true, new: true, runValidators: true }
+    )
+    res.json(toJSON(saved))
+  } catch (err) {
+    res.status(500).json({ error: 'Could not save the outcome.' })
+  }
 })
 
 export default router
