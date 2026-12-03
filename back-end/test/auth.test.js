@@ -4,46 +4,53 @@ import app from '../app.js'
 
 use(chaiHttp)
 
-describe('Auth routes', () => {
+// a new email for every test, so tests never depend on each other or on old data
+const uniqueEmail = () =>
+  `test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`
+
+// signs up a new account and returns what was sent and the response
+const signUp = async (changes = {}) => {
+  const account = {
+    name: 'Test User',
+    email: uniqueEmail(),
+    password: 'password123',
+    role: 'renter',
+    ...changes,
+  }
+  const res = await request.execute(app).post('/auth/signup').send(account)
+  return { account, res }
+}
+
+describe('Auth routes', function () {
+  // the first database request can take a few seconds while the app connects
+  this.timeout(10000)
+
   describe('POST /auth/signup', () => {
-    it('creates a new user and does not send back the password', async () => {
-      const res = await request.execute(app).post('/auth/signup').send({
-        name: 'Test Renter',
-        email: 'test.renter@example.com',
-        password: 'password123',
-        role: 'renter',
-      })
+    it('saves a new user and returns a token without the password', async () => {
+      const { account, res } = await signUp()
 
       expect(res).to.have.status(201)
       expect(res).to.be.json
       expect(res.body).to.include({
-        name: 'Test Renter',
-        email: 'test.renter@example.com',
+        name: account.name,
+        email: account.email,
         role: 'renter',
       })
       expect(res.body).to.have.property('id')
+      expect(res.body.token).to.be.a('string')
       expect(res.body).to.not.have.property('password')
     })
 
     it('accepts the landlord role', async () => {
-      const res = await request.execute(app).post('/auth/signup').send({
-        name: 'Test Landlord',
-        email: 'test.landlord@example.com',
-        password: 'password123',
-        role: 'landlord',
-      })
+      const { res } = await signUp({ role: 'landlord' })
 
       expect(res).to.have.status(201)
       expect(res.body.role).to.equal('landlord')
     })
 
     it('rejects an email that is already used', async () => {
-      const res = await request.execute(app).post('/auth/signup').send({
-        name: 'Someone',
-        email: 'maya.rahman@example.com',
-        password: 'password123',
-        role: 'renter',
-      })
+      const { account } = await signUp()
+      const res = await request.execute(app).post('/auth/signup').send(account)
 
       expect(res).to.have.status(400)
       expect(res).to.be.json
@@ -53,12 +60,7 @@ describe('Auth routes', () => {
     })
 
     it('rejects a password shorter than 8 characters', async () => {
-      const res = await request.execute(app).post('/auth/signup').send({
-        name: 'Someone',
-        email: 'short@example.com',
-        password: 'abc',
-        role: 'renter',
-      })
+      const { res } = await signUp({ password: 'abc' })
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
@@ -66,13 +68,15 @@ describe('Auth routes', () => {
       )
     })
 
+    it('rejects an email that is not valid', async () => {
+      const { res } = await signUp({ email: 'not-an-email' })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal('Please enter a valid email address.')
+    })
+
     it('rejects a role that is not renter or landlord', async () => {
-      const res = await request.execute(app).post('/auth/signup').send({
-        name: 'Someone',
-        email: 'admin@example.com',
-        password: 'password123',
-        role: 'admin',
-      })
+      const { res } = await signUp({ role: 'admin' })
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal('Please choose renter or landlord.')
@@ -82,7 +86,7 @@ describe('Auth routes', () => {
       const res = await request
         .execute(app)
         .post('/auth/signup')
-        .send({ email: 'nofields@example.com' })
+        .send({ email: uniqueEmail() })
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
@@ -92,27 +96,26 @@ describe('Auth routes', () => {
   })
 
   describe('POST /auth/login', () => {
-    it('logs in with the right email and password', async () => {
+    it('logs in with the right email and password and returns a token', async () => {
+      const { account } = await signUp()
       const res = await request
         .execute(app)
         .post('/auth/login')
-        .send({ email: 'maya.rahman@example.com', password: 'password123' })
+        .send({ email: account.email, password: account.password })
 
       expect(res).to.have.status(200)
       expect(res).to.be.json
-      expect(res.body).to.include({
-        name: 'Maya Rahman',
-        email: 'maya.rahman@example.com',
-        role: 'renter',
-      })
+      expect(res.body).to.include({ name: account.name, email: account.email })
+      expect(res.body.token).to.be.a('string')
       expect(res.body).to.not.have.property('password')
     })
 
     it('rejects a wrong password', async () => {
+      const { account } = await signUp()
       const res = await request
         .execute(app)
         .post('/auth/login')
-        .send({ email: 'maya.rahman@example.com', password: 'wrongpass' })
+        .send({ email: account.email, password: 'wrongpass1' })
 
       expect(res).to.have.status(401)
       expect(res.body.error).to.equal('Incorrect email or password.')
@@ -122,30 +125,13 @@ describe('Auth routes', () => {
       const res = await request
         .execute(app)
         .post('/auth/login')
-        .send({ email: 'nobody@example.com', password: 'password123' })
+        .send({ email: uniqueEmail(), password: 'password123' })
 
       expect(res).to.have.status(401)
       expect(res.body.error).to.equal('Incorrect email or password.')
     })
-
-    it('lets a user who just signed up log in', async () => {
-      await request.execute(app).post('/auth/signup').send({
-        name: 'New User',
-        email: 'new.user@example.com',
-        password: 'password123',
-        role: 'renter',
-      })
-
-      const res = await request
-        .execute(app)
-        .post('/auth/login')
-        .send({ email: 'new.user@example.com', password: 'password123' })
-
-      expect(res).to.have.status(200)
-      expect(res.body.name).to.equal('New User')
-    })
   })
-
+  
   describe('POST /auth/logout', () => {
     it('confirms the user is logged out', async () => {
       const res = await request.execute(app).post('/auth/logout')
