@@ -1,27 +1,51 @@
 import express from 'express'
-import fs from 'fs'
-
-// Load the starting connection state.
-let bankConnection = JSON.parse(
-  fs.readFileSync(new URL('../data/bank-connection.json', import.meta.url)),
-)
+import { body } from 'express-validator'
+import requireAuth from '../middleware/auth.js'
+import validate from '../middleware/validate.js'
+import BankConnection from '../models/BankConnection.js'
 
 const router = express.Router()
 
-// Return whether the bank is connected.
-router.get('/', (req, res) => {
-  res.json(bankConnection)
-})
+// Return the logged-in renter's bank connection. Renters with no saved connection are not connected.
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const bankConnection = await BankConnection.findOne({ user: req.user._id })
 
-// Simulate connecting to Chase.
-router.post('/', (req, res) => {
-  if (req.body?.connected === false) {
-    bankConnection = { connected: false }
-    return res.json({ connected: false })
+    if (!bankConnection?.connected) {
+      return res.json({ connected: false })
+    }
+
+    res.json({ connected: true, bankName: bankConnection.bankName })
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your bank connection.' })
   }
-
-  bankConnection = { connected: true, bankName: 'Chase' }
-  res.json({ connected: true })
 })
+
+// Connect the demo bank (Chase), or disconnect when connected is false.
+router.post(
+  '/',
+  requireAuth,
+  body('connected')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('Connected must be true or false.')
+    .toBoolean(true),
+  validate,
+  async (req, res) => {
+    const connected = req.body.connected !== false
+
+    try {
+      // Update the renter's saved connection, or create it the first time.
+      await BankConnection.findOneAndUpdate(
+        { user: req.user._id },
+        { connected, bankName: connected ? 'Chase' : null },
+        { upsert: true },
+      )
+      res.json({ connected })
+    } catch (err) {
+      res.status(500).json({ error: 'Could not save your bank connection.' })
+    }
+  },
+)
 
 export default router

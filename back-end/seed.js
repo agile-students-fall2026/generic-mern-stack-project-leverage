@@ -2,10 +2,14 @@ import 'dotenv/config'
 import fs from 'fs'
 import mongoose from 'mongoose'
 import User from './models/User.js'
+import BankConnection from './models/BankConnection.js'
 
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
   fs.readFileSync(new URL('./data/users.json', import.meta.url)),
+)
+const bankConnection = JSON.parse(
+  fs.readFileSync(new URL('./data/bank-connection.json', import.meta.url)),
 )
 
 async function seed() {
@@ -23,6 +27,12 @@ async function seed() {
   }
 
   console.log(`Added ${users.length} users`)
+
+  // Maya starts with no bank connected, so the demo starts at Connect bank
+  const maya = await User.findOne({ email: 'maya.rahman@example.com' })
+  await BankConnection.deleteMany({})
+  await BankConnection.create({ user: maya._id, ...bankConnection })
+  console.log("Added Maya's bank connection")
   await mongoose.disconnect()
 }
 
