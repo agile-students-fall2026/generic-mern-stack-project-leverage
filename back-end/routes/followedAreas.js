@@ -1,43 +1,59 @@
 import express from 'express'
 import fs from 'fs'
+import { body } from 'express-validator'
+import requireAuth from '../middleware/auth.js'
+import validate from '../middleware/validate.js'
+import FollowedArea from '../models/FollowedArea.js'
 
-// load the followed area IDs and the areas once, when the server starts
-// POST changes this list in memory, so it resets when the server restarts
-let followedAreaIds = JSON.parse(
-  fs.readFileSync(new URL('../data/followed-areas.json', import.meta.url)),
-)
+// load the areas once, when the server starts
 const areas = JSON.parse(
   fs.readFileSync(new URL('../data/areas.json', import.meta.url)),
 )
 
 const router = express.Router()
 
-// the full area for each followed ID, in the same order as the list
-router.get('/', (req, res) => {
-  const followedAreas = followedAreaIds
-    .map(areaId => areas.find(area => area.id === areaId))
-    .filter(area => area)
-  res.json(followedAreas)
+// the full area for each area the logged-in user follows, in the order they followed them
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const followed = await FollowedArea.find({ user: req.user._id }).sort({
+      createdAt: 1,
+      _id: 1,
+    })
+    const followedAreas = followed
+      .map(item => areas.find(area => area.id === item.areaId))
+      .filter(area => area)
+    res.json(followedAreas)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your followed areas.' })
+  }
 })
 
-// follow (following: true) or unfollow (following: false) an area
-router.post('/', (req, res) => {
+// check the area and the follow choice before they go into the database
+const followChecks = [
+  body('areaId')
+    .custom(areaId => areas.some(area => area.id === areaId))
+    .withMessage('No area with this ID'),
+  body('following')
+    .custom(following => typeof following === 'boolean')
+    .withMessage('Please send following as true or false.'),
+]
+
+// follow (following: true) or unfollow (following: false) an area for the logged-in user
+router.post('/', requireAuth, followChecks, validate, async (req, res) => {
   const { areaId, following } = req.body
-  if (typeof following !== 'boolean') {
-    return res
-      .status(400)
-      .json({ error: 'Please send following as true or false.' })
+  const follow = { user: req.user._id, areaId }
+
+  try {
+    if (following) {
+      // following an area again keeps the first follow, so its place in the list doesn't change
+      await FollowedArea.updateOne(follow, {}, { upsert: true })
+    } else {
+      await FollowedArea.deleteOne(follow)
+    }
+    res.json({ areaId, following })
+  } catch (err) {
+    res.status(500).json({ error: 'Could not save your followed areas.' })
   }
-  if (!areas.some(area => area.id === areaId)) {
-    return res.status(404).json({ error: 'No area with this ID' })
-  }
-  if (!following) {
-    followedAreaIds = followedAreaIds.filter(id => id !== areaId)
-  } else if (!followedAreaIds.includes(areaId)) {
-    // a newly followed area goes to the end of the list
-    followedAreaIds.push(areaId)
-  }
-  res.json({ areaId, following })
 })
 
 export default router
