@@ -14,46 +14,90 @@ const astoriaApartment = {
 }
 
 describe('apartment check routes', () => {
-  describe('GET /apartment-checks', () => {
-    it('returns all checks, newest first', done => {
-      request
+  describe('GET /apartment-checks', function () {
+    // the first database request can take a few seconds while the app connects
+    this.timeout(10000)
+
+    // a new user with two saved checks, so the tests never depend on the seed
+    let token
+    let firstCheck
+    let secondCheck
+    before(async () => {
+      token = await getToken()
+
+      const firstRes = await request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send(astoriaApartment)
+      firstCheck = firstRes.body
+
+      const secondRes = await request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, address: '88 Wilson Ave, NY 11237' })
+      secondCheck = secondRes.body
+    })
+
+    it('returns only my checks, newest first', async () => {
+      const res = await request
         .execute(app)
         .get('/apartment-checks')
-        .end((err, res) => {
-          expect(err).to.be.null
-          expect(res).to.have.status(200)
-          expect(res.body).to.be.an('array').with.lengthOf(3)
-          expect(res.body[0].id).to.equal('chk-3')
-          expect(res.body[2].id).to.equal('chk-1')
-          done()
-        })
-    })
-  })
+        .set('Authorization', `JWT ${token}`)
 
-  describe('GET /apartment-checks/:checkId', () => {
-    it('returns one check by its id', done => {
-      request
+      expect(res).to.have.status(200)
+      expect(res.body).to.be.an('array').with.lengthOf(2)
+      expect(res.body[0].id).to.equal(secondCheck.id)
+      expect(res.body[1].id).to.equal(firstCheck.id)
+    })
+
+    it('returns no checks for a new user', async () => {
+      const otherToken = await getToken()
+      const res = await request
         .execute(app)
-        .get('/apartment-checks/chk-2')
-        .end((err, res) => {
-          expect(err).to.be.null
-          expect(res).to.have.status(200)
-          expect(res.body.id).to.equal('chk-2')
-          expect(res.body.areaId).to.equal('upper-west-side')
-          done()
-        })
+        .get('/apartment-checks')
+        .set('Authorization', `JWT ${otherToken}`)
+
+      expect(res).to.have.status(200)
+      expect(res.body).to.be.an('array').with.lengthOf(0)
     })
 
-    it('returns a 404 for an unknown id', done => {
-      request
+    it('returns one of my checks by its id', async () => {
+      const res = await request
+        .execute(app)
+        .get(`/apartment-checks/${secondCheck.id}`)
+        .set('Authorization', `JWT ${token}`)
+
+      expect(res).to.have.status(200)
+      expect(res.body.id).to.equal(secondCheck.id)
+      expect(res.body.areaId).to.equal('bushwick')
+    })
+
+    it('returns a 404 for an unknown id', async () => {
+      const res = await request
         .execute(app)
         .get('/apartment-checks/nope')
-        .end((err, res) => {
-          expect(err).to.be.null
-          expect(res).to.have.status(404)
-          expect(res.body.error).to.equal('Apartment check not found.')
-          done()
-        })
+        .set('Authorization', `JWT ${token}`)
+
+      expect(res).to.have.status(404)
+      expect(res.body.error).to.equal('Apartment check not found.')
+    })
+
+    it("returns a 404 for another user's check", async () => {
+      const otherToken = await getToken()
+      const res = await request
+        .execute(app)
+        .get(`/apartment-checks/${firstCheck.id}`)
+        .set('Authorization', `JWT ${otherToken}`)
+
+      expect(res).to.have.status(404)
+    })
+
+    it('returns 401 without a token', async () => {
+      const res = await request.execute(app).get('/apartment-checks')
+
+      expect(res).to.have.status(401)
     })
   })
 
