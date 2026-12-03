@@ -146,6 +146,18 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(401)
     })
+
+    it('GET /auth/me returns the logged-in user with a token', async () => {
+      const { account, res: signUpRes } = await signUp()
+      const res = await request
+        .execute(app)
+        .get('/auth/me')
+        .set('Authorization', `JWT ${signUpRes.body.token}`)
+
+      expect(res).to.have.status(200)
+      expect(res.body).to.include({ name: account.name, email: account.email })
+      expect(res.body).to.not.have.property('password')
+    })
   })
   
   describe('POST /auth/forgot-password', () => {
