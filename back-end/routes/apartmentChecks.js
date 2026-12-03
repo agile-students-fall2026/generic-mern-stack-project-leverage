@@ -1,5 +1,7 @@
 import express from 'express'
 import fs from 'fs'
+import requireAuth from '../middleware/auth.js'
+import ApartmentCheck from '../models/ApartmentCheck.js'
 
 // load the apartment checks once, when the server starts
 const apartmentChecks = JSON.parse(
@@ -54,8 +56,8 @@ router.get('/:checkId', (req, res) => {
   }
 })
 
-// works out the fair-price result for a new apartment, it isn't saved yet
-router.post('/', (req, res) => {
+// works out the fair-price result for a new apartment and saves it for the logged-in user
+router.post('/', requireAuth, async (req, res) => {
   const address = req.body.address
   const askingRent = Number(req.body.askingRent)
 
@@ -88,21 +90,25 @@ router.post('/', (req, res) => {
   const percentVsAverage =
     Math.round(((askingRent - localAverage) / localAverage) * 1000) / 10
 
-  const check = {
-    id: `chk-${apartmentChecks.length + 1}`,
-    address: address,
-    areaId: area.id,
-    askingRent: askingRent,
-    bedrooms: bedrooms,
-    bathrooms: bathrooms,
-    rangeLow: Math.round(localAverage * 0.95),
-    rangeHigh: Math.round(localAverage * 1.05),
-    localAverage: localAverage,
-    percentVsAverage: percentVsAverage,
-    checkedOn: new Date().toISOString().slice(0, 10),
+  try {
+    const check = await ApartmentCheck.create({
+      id: `chk-${crypto.randomUUID().slice(0, 8)}`,
+      user: req.user._id,
+      address: address,
+      areaId: area.id,
+      askingRent: askingRent,
+      bedrooms: bedrooms,
+      bathrooms: bathrooms,
+      rangeLow: Math.round(localAverage * 0.95),
+      rangeHigh: Math.round(localAverage * 1.05),
+      localAverage: localAverage,
+      percentVsAverage: percentVsAverage,
+      checkedOn: new Date().toISOString().slice(0, 10),
+    })
+    res.json(check)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not save your apartment check.' })
   }
-
-  res.json(check)
 })
 
 export default router

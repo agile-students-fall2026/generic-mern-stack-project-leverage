@@ -6,22 +6,26 @@ import BankConnection from './models/BankConnection.js'
 import Report from './models/Report.js'
 import ShareLink from './models/ShareLink.js'
 import RentTrend from './models/RentTrend.js'
+import ApartmentCheck from './models/ApartmentCheck.js'
 
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
-  fs.readFileSync(new URL('./data/users.json', import.meta.url))
+  fs.readFileSync(new URL('./data/users.json', import.meta.url)),
 )
 const bankConnection = JSON.parse(
-  fs.readFileSync(new URL('./data/bank-connection.json', import.meta.url))
+  fs.readFileSync(new URL('./data/bank-connection.json', import.meta.url)),
 )
 const report = JSON.parse(
-  fs.readFileSync(new URL('./data/report.json', import.meta.url))
+  fs.readFileSync(new URL('./data/report.json', import.meta.url)),
 )
 const shareLinks = JSON.parse(
-  fs.readFileSync(new URL('./data/share-links.json', import.meta.url))
+  fs.readFileSync(new URL('./data/share-links.json', import.meta.url)),
 )
 const rentTrends = JSON.parse(
-  fs.readFileSync(new URL('./data/rent-trends.json', import.meta.url))
+  fs.readFileSync(new URL('./data/rent-trends.json', import.meta.url)),
+)
+const apartmentChecks = JSON.parse(
+  fs.readFileSync(new URL('./data/apartment-checks.json', import.meta.url)),
 )
 
 async function seed() {
@@ -57,6 +61,13 @@ async function seed() {
     await ShareLink.create({ user: maya._id, ...link })
   }
   console.log(`Added ${shareLinks.length} share links`)
+
+  // Maya's three apartment checks
+  await ApartmentCheck.deleteMany({})
+  for (const check of apartmentChecks) {
+    await ApartmentCheck.create({ user: maya._id, ...check })
+  }
+  console.log(`Added ${apartmentChecks.length} apartment checks`)
 
   // the rent trend for every area
   await RentTrend.deleteMany({})
