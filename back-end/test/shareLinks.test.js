@@ -20,6 +20,7 @@ describe('share links routes', function () {
 
   // Sign up a new renter, so these tests never depend on other data.
   let token
+  let savedLink
   before(async () => {
     const res = await request
       .execute(app)
@@ -31,17 +32,25 @@ describe('share links routes', function () {
         role: 'renter',
       })
     token = res.body.token
+
+    // A link to rename and turn off in the tests below.
+    savedLink = newLink()
+    await request
+      .execute(app)
+      .post('/share-links')
+      .set('Authorization', `JWT ${token}`)
+      .send(savedLink)
   })
 
-  // A new renter has no links yet.
-  it('GET /share-links returns an empty list for a new renter', async () => {
+  // The GET route should return only this renter's links.
+  it("GET /share-links returns the renter's links", async () => {
     const res = await request
       .execute(app)
       .get('/share-links')
       .set('Authorization', `JWT ${token}`)
 
     expect(res).to.have.status(200)
-    expect(res.body).to.deep.equal([])
+    expect(res.body.map(link => link.id)).to.deep.equal([savedLink.id])
   })
 
   // The POST route should save a new link and return it.
@@ -101,16 +110,75 @@ describe('share links routes', function () {
     expect(res).to.have.status(401)
   })
 
-  // Renaming still uses the starting links until it moves to the database.
-  it('POST /share-links/:linkId renames and deactivates a link', async () => {
+  // Renaming should save the new name.
+  it('POST /share-links/:linkId renames a link', async () => {
     const res = await request
       .execute(app)
-      .post('/share-links/rpt-104')
-      .send({ sharedWith: 'Updated test name', active: false })
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ sharedWith: '  Updated test name  ' })
 
     expect(res).to.have.status(200)
     expect(res.body.sharedWith).to.equal('Updated test name')
+  })
+
+  // Turning a link off should stay saved.
+  it('POST /share-links/:linkId turns a link off', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ active: false })
+
+    expect(res).to.have.status(200)
     expect(res.body.active).to.equal(false)
+
+    const getRes = await request
+      .execute(app)
+      .get('/share-links')
+      .set('Authorization', `JWT ${token}`)
+
+    const link = getRes.body.find(saved => saved.id === savedLink.id)
+    expect(link.active).to.equal(false)
+    expect(link.sharedWith).to.equal('Updated test name')
+  })
+
+  // An empty name is rejected.
+  it('POST /share-links/:linkId rejects an empty name', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ sharedWith: '' })
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('The link name cannot be empty.')
+  })
+
+  // Active must be true or false.
+  it('POST /share-links/:linkId rejects an active value that is not true or false', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ active: 'off' })
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Active status must be true or false.')
+  })
+
+  // A request with nothing to change is rejected.
+  it('POST /share-links/:linkId rejects a request with no changes', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({})
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal(
+      'Provide a name or active status to update.',
+    )
   })
 
   // Updating an ID that is not in the list should return 404.
@@ -118,8 +186,40 @@ describe('share links routes', function () {
     const res = await request
       .execute(app)
       .post('/share-links/unknown-link')
+      .set('Authorization', `JWT ${token}`)
       .send({ active: false })
 
     expect(res).to.have.status(404)
+  })
+
+  // Another renter cannot change this renter's link.
+  it("returns 404 when updating another renter's link", async () => {
+    const otherRes = await request
+      .execute(app)
+      .post('/auth/signup')
+      .send({
+        name: 'Other Renter',
+        email: `share-other-${Date.now()}@example.com`,
+        password: 'password123',
+        role: 'renter',
+      })
+
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${otherRes.body.token}`)
+      .send({ active: true })
+
+    expect(res).to.have.status(404)
+  })
+
+  // Changing a link needs a logged-in renter.
+  it('POST /share-links/:linkId without a token returns 401', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .send({ active: false })
+
+    expect(res).to.have.status(401)
   })
 })

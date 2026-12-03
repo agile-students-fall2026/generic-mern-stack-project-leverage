@@ -1,14 +1,8 @@
 import express from 'express'
-import fs from 'fs'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
 import ShareLink from '../models/ShareLink.js'
-
-// Still used by the rename and on/off route until it moves to the database.
-let shareLinks = JSON.parse(
-  fs.readFileSync(new URL('../data/share-links.json', import.meta.url)),
-)
 
 const router = express.Router()
 
@@ -65,41 +59,55 @@ router.post(
   },
 )
 
-// Rename a link or change whether it is active.
-router.post('/:linkId', (req, res) => {
-  const linkIndex = shareLinks.findIndex(link => link.id === req.params.linkId)
+// Rename one of the logged-in renter's links, or turn it on or off.
+router.post(
+  '/:linkId',
+  requireAuth,
+  body()
+    .custom(
+      changes =>
+        typeof changes?.sharedWith !== 'undefined' ||
+        typeof changes?.active !== 'undefined',
+    )
+    .withMessage('Provide a name or active status to update.'),
+  body('sharedWith')
+    .optional()
+    .isString()
+    .withMessage('The link name cannot be empty.')
+    .trim()
+    .notEmpty()
+    .withMessage('The link name cannot be empty.')
+    .isLength({ max: 60 })
+    .withMessage('The link name must be 60 characters or fewer.'),
+  body('active')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('Active status must be true or false.')
+    .toBoolean(true),
+  validate,
+  async (req, res) => {
+    const { sharedWith, active } = req.body
 
-  if (linkIndex === -1) {
-    return res.status(404).json({ error: 'Share link not found.' })
-  }
+    try {
+      // Only find the link if it belongs to this renter.
+      const link = await ShareLink.findOneAndUpdate(
+        { id: req.params.linkId, user: req.user._id },
+        {
+          ...(sharedWith !== undefined && { sharedWith }),
+          ...(active !== undefined && { active }),
+        },
+        { new: true },
+      )
 
-  const { sharedWith, active } = req.body || {}
-  const hasSharedWith = typeof sharedWith !== 'undefined'
-  const hasActive = typeof active !== 'undefined'
+      if (!link) {
+        return res.status(404).json({ error: 'Share link not found.' })
+      }
 
-  if (!hasSharedWith && !hasActive) {
-    return res
-      .status(400)
-      .json({ error: 'Provide a name or active status to update.' })
-  }
-
-  if (hasSharedWith && (typeof sharedWith !== 'string' || !sharedWith.trim())) {
-    return res.status(400).json({ error: 'The link name cannot be empty.' })
-  }
-
-  if (hasActive && typeof active !== 'boolean') {
-    return res
-      .status(400)
-      .json({ error: 'Active status must be true or false.' })
-  }
-
-  shareLinks[linkIndex] = {
-    ...shareLinks[linkIndex],
-    ...(hasSharedWith && { sharedWith: sharedWith.trim() }),
-    ...(hasActive && { active }),
-  }
-
-  res.json(shareLinks[linkIndex])
-})
+      res.json(link)
+    } catch (err) {
+      res.status(500).json({ error: 'Could not update your share link.' })
+    }
+  },
+)
 
 export default router
