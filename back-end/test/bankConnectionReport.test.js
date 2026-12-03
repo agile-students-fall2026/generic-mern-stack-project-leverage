@@ -2,6 +2,7 @@ import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
 import Report, { REPORT_SECTIONS } from '../models/Report.js'
+import BankConnection from '../models/BankConnection.js'
 
 use(chaiHttp)
 
@@ -178,6 +179,102 @@ describe('report routes', function () {
   // The report belongs to a logged-in renter.
   it('GET /report without a token returns 401', async () => {
     const res = await request.execute(app).get('/report')
+
+    expect(res).to.have.status(401)
+  })
+})
+
+describe('report refresh route', function () {
+  // The first database request can take a few seconds while the app connects.
+  this.timeout(10000)
+
+  // Sign up a renter and give them a report last verified on the given date.
+  const renterWithReport = async ({ connected, verifiedOn }) => {
+    const res = await request
+      .execute(app)
+      .post('/auth/signup')
+      .send({
+        name: 'Refresh Test',
+        email: `refresh-${Date.now()}-${Math.random()}@example.com`,
+        password: 'password123',
+        role: 'renter',
+      })
+
+    await BankConnection.create({
+      user: res.body.id,
+      connected,
+      bankName: connected ? 'Chase' : null,
+    })
+    await Report.create({
+      user: res.body.id,
+      renterFirstName: 'Refresh',
+      bankName: 'Chase',
+      verifiedOn,
+      monthsVerified: 26,
+      onTimePayments: 25,
+      totalPayments: 26,
+      incomeStability: 'Stable',
+      rentToIncomePercent: 31,
+    })
+
+    return res.body.token
+  }
+
+  const today = new Date().toISOString().slice(0, 10)
+
+  // A connected renter gets today's date and one more month of payments.
+  it('POST /report/refresh updates the date and adds the latest month', async () => {
+    const token = await renterWithReport({
+      connected: true,
+      verifiedOn: '2026-01-15',
+    })
+
+    const res = await request
+      .execute(app)
+      .post('/report/refresh')
+      .set('Authorization', `JWT ${token}`)
+
+    expect(res).to.have.status(200)
+    expect(res.body.verifiedOn).to.equal(today)
+    expect(res.body.monthsVerified).to.equal(27)
+    expect(res.body.onTimePayments).to.equal(26)
+    expect(res.body.totalPayments).to.equal(27)
+  })
+
+  // Refreshing twice in the same month does not count the month twice.
+  it('POST /report/refresh does not add the same month twice', async () => {
+    const token = await renterWithReport({ connected: true, verifiedOn: today })
+
+    const res = await request
+      .execute(app)
+      .post('/report/refresh')
+      .set('Authorization', `JWT ${token}`)
+
+    expect(res).to.have.status(200)
+    expect(res.body.monthsVerified).to.equal(26)
+  })
+
+  // A renter without a connected bank cannot refresh.
+  it('POST /report/refresh returns 400 when the bank is not connected', async () => {
+    const token = await renterWithReport({
+      connected: false,
+      verifiedOn: '2026-01-15',
+    })
+
+    const res = await request
+      .execute(app)
+      .post('/report/refresh')
+      .set('Authorization', `JWT ${token}`)
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal(
+      'Connect your bank before refreshing your report.',
+    )
+  })
+
+  // Refreshing needs a logged-in renter.
+  it('POST /report/refresh without a token returns 401', async () => {
+    const res = await request.execute(app).post('/report/refresh')
 
     expect(res).to.have.status(401)
   })
