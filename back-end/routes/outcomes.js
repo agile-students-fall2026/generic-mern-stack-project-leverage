@@ -1,5 +1,7 @@
 import express from 'express'
+import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
+import validate from '../middleware/validate.js'
 import Outcome, { OUTCOME_VALUES } from '../models/Outcome.js'
 
 const router = express.Router()
@@ -25,25 +27,44 @@ router.get('/:checkId', requireAuth, async (req, res) => {
   }
 })
 
+// check the Record outcome form before it goes into the database
+const outcomeChecks = [
+  body('outcome').isIn(OUTCOME_VALUES).withMessage('Please choose an outcome.'),
+  body('finalRent')
+    .optional({ values: 'null' })
+    .isFloat({ gt: 0 })
+    .withMessage('The final rent must be more than $0.')
+    .toFloat(),
+  body('note')
+    .optional()
+    .isString()
+    .withMessage('The note must be text.')
+    .trim()
+    .isLength({ max: 280 })
+    .withMessage('The note can be at most 280 characters.'),
+]
+
 // save the Record outcome form for the logged-in renter
-router.post('/:checkId', requireAuth, async (req, res) => {
-  const { outcome, finalRent, note } = req.body
+router.post(
+  '/:checkId',
+  requireAuth,
+  outcomeChecks,
+  validate,
+  async (req, res) => {
+    const { outcome, finalRent, note } = req.body
 
-  if (!OUTCOME_VALUES.includes(outcome)) {
-    return res.status(400).json({ error: 'Please choose an outcome.' })
+    try {
+      // a second save for the same apartment updates the first one instead of adding another
+      const saved = await Outcome.findOneAndUpdate(
+        { user: req.user._id, checkId: req.params.checkId },
+        { outcome, finalRent: finalRent ?? null, note: note ?? '' },
+        { upsert: true, new: true, runValidators: true }
+      )
+      res.json(toJSON(saved))
+    } catch (err) {
+      res.status(500).json({ error: 'Could not save the outcome.' })
+    }
   }
-
-  try {
-    // a second save for the same apartment updates the first one instead of adding another
-    const saved = await Outcome.findOneAndUpdate(
-      { user: req.user._id, checkId: req.params.checkId },
-      { outcome, finalRent: finalRent ?? null, note: note ?? '' },
-      { upsert: true, new: true, runValidators: true }
-    )
-    res.json(toJSON(saved))
-  } catch (err) {
-    res.status(500).json({ error: 'Could not save the outcome.' })
-  }
-})
+)
 
 export default router

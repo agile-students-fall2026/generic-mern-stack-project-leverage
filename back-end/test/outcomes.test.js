@@ -88,6 +88,38 @@ describe('outcomes routes', function () {
     expect(res.body.error).to.equal('Please choose an outcome.')
   })
 
+  // A final rent of 0 or less should return a 400.
+  it('POST /outcomes/:checkId rejects a final rent that is not more than 0', async () => {
+    const res = await request
+      .execute(app)
+      .post('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'rent-lowered', finalRent: 0 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('The final rent must be more than $0.')
+  })
+
+  // A note longer than 280 characters should return a 400.
+  it('POST /outcomes/:checkId rejects a note longer than 280 characters', async () => {
+    const res = await request
+      .execute(app)
+      .post('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'rent-lowered', note: 'a'.repeat(281) })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('The note can be at most 280 characters.')
+  })
+
+  // Spaces around the note should be removed before it's saved.
+  it('POST /outcomes/:checkId trims spaces around the note', async () => {
+    const res = await request
+      .execute(app)
+      .post('/outcomes/chk-3')
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'rent-lowered', finalRent: 2450, note: '  Agreed  ' })
+    expect(res).to.have.status(200)
+    expect(res.body.note).to.equal('Agreed')
+  })
   // Without a token, both routes should return a 401.
   it('GET /outcomes/:checkId without a token returns 401', async () => {
     const res = await request.execute(app).get('/outcomes/chk-3')
