@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { logOut } from '../../data/api.js'
+import { clearToken, logOut } from '../../data/api.js'
 
 const menuItems = {
   renter: [
@@ -130,6 +130,7 @@ export default function AppLayout({ role }) {
                   to="/login"
                   onClick={() => {
                     closeMenu()
+                    clearToken()
                     logOut().catch(() => {})
                   }}
                   className="block py-4 text-lg text-white/75 hover:text-white"

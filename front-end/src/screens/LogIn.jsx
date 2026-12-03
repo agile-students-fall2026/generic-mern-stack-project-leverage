@@ -4,7 +4,7 @@ import Button from '../components/ui/Button.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import TextField from '../components/ui/TextField.jsx'
 import RoleChoice from '../components/RoleChoice.jsx'
-import { logIn } from '../data/api.js'
+import { logIn, saveToken } from '../data/api.js'
 
 export default function LogIn() {
   const navigate = useNavigate()
@@ -21,6 +21,7 @@ export default function LogIn() {
 
     try {
       const user = await logIn(form)
+      saveToken(user.token)
       navigate(user.role === 'landlord' ? '/landlord' : '/')
     } catch (err) {
       setError(err.message)
