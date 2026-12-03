@@ -240,5 +240,36 @@ describe('apartment check routes', () => {
           done()
         })
     })
+    it('rejects an address that is only spaces', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, address: '   ' })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(400)
+          expect(res.body.error).to.equal(
+            'Please enter the address and the asking rent.',
+          )
+          done()
+        })
+    })
+
+    it('rejects an asking rent below 0', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, askingRent: -100 })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(400)
+          expect(res.body.error).to.equal(
+            'Please enter the address and the asking rent.',
+          )
+          done()
+        })
+    })
   })
 })
