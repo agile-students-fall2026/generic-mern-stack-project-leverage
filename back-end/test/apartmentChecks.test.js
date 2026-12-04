@@ -271,5 +271,33 @@ describe('apartment check routes', () => {
           done()
         })
     })
+    it('accepts an asking rent sent as text', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, askingRent: '2600' })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(200)
+          expect(res.body.askingRent).to.equal(2600)
+          done()
+        })
+    })
+
+    it('accepts the largest choices (4+ bedrooms, 3+ bathrooms)', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, bedrooms: 4, bathrooms: 3 })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(200)
+          expect(res.body.bedrooms).to.equal(4)
+          expect(res.body.bathrooms).to.equal(3)
+          done()
+        })
+    })
   })
 })
