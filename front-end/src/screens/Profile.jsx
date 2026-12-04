@@ -1,17 +1,30 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import Button from '../components/ui/Button.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import TextField from '../components/ui/TextField.jsx'
-import { getProfile, saveProfile } from '../data/api.js'
+import {
+  clearToken,
+  deleteAccount,
+  getProfile,
+  saveProfile,
+} from '../data/api.js'
 
 export default function Profile() {
   const [form, setForm] = useState(null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [password, setPassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const navigate = useNavigate()
 
   useEffect(() => {
-    getProfile().then(setForm)
-  }, [])
+    // if the profile can't load (for example, not logged in), go to Log in
+    getProfile()
+      .then(setForm)
+      .catch(() => navigate('/login'))
+  }, [navigate])
 
   const updateField = event => {
     setForm({ ...form, [event.target.name]: event.target.value })
@@ -28,6 +41,25 @@ export default function Profile() {
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  const handleDelete = async event => {
+    event.preventDefault()
+    setDeleteError('')
+
+    try {
+      await deleteAccount(password)
+      clearToken()
+      navigate('/signup')
+    } catch (err) {
+      setDeleteError(err.message)
+    }
+  }
+
+  const cancelDelete = () => {
+    setConfirmingDelete(false)
+    setPassword('')
+    setDeleteError('')
   }
 
   if (!form) {
@@ -80,6 +112,43 @@ export default function Profile() {
           </p>
         )}
       </form>
+
+      <div className="mt-10 border-t border-line pt-6">
+        {confirmingDelete ? (
+          <form onSubmit={handleDelete} className="space-y-4">
+            <p className="text-sm text-ink">
+              This permanently deletes your account, your Reliability Report,
+              your share links and everything else you've saved. Enter your
+              password to confirm.
+            </p>
+            <TextField
+              label="Password"
+              id="delete-password"
+              name="password"
+              type="password"
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+            {deleteError && (
+              <p className="text-sm text-negative" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <Button type="submit" disabled={!password}>
+              Delete my account
+            </Button>
+            <Button variant="ghost" onClick={cancelDelete}>
+              Cancel
+            </Button>
+          </form>
+        ) : (
+          <Button variant="secondary" onClick={() => setConfirmingDelete(true)}>
+            Delete account
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

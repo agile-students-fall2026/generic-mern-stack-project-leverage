@@ -211,6 +211,11 @@ export function getOutcomes() {
 export function saveProfile(profile) {
   return request('/profile', { method: 'POST', body: profile })
 }
+
+export function deleteAccount(password) {
+  return request('/profile/delete', { method: 'POST', body: { password } })
+}
+
 export function draftNegotiationMessage(form) {
   return request('/negotiation-message', { method: 'POST', body: form })
 }
