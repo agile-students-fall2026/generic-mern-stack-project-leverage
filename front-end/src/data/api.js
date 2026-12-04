@@ -148,7 +148,17 @@ export function markNotificationsRead(notificationId) {
     body: { id: notificationId },
   })
 }
+// which kinds of notifications are on, all of them until the user saves a choice
+export function getNotificationSettings() {
+  return request('/notifications/settings')
+}
 
+export function saveNotificationSettings(settings) {
+  return request('/notifications/settings', {
+    method: 'POST',
+    body: settings,
+  })
+}
 export function getProfile() {
   return request('/profile')
 }
