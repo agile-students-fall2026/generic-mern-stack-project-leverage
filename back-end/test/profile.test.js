@@ -2,6 +2,7 @@ import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
 import { getToken } from './helpers.js'
+import FollowedArea from '../models/FollowedArea.js'
 
 use(chaiHttp)
 
@@ -131,6 +132,93 @@ describe('Profile routes', function () {
           email: 'someone@example.com',
           city: 'Boston',
         })
+
+      expect(res).to.have.status(401)
+    })
+  })
+  describe('POST /profile/delete', () => {
+    // signs up a new account to delete and returns its email, password and token
+    const newAccount = async () => {
+      const email = `delete-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`
+      const password = 'password123'
+      const res = await request
+        .execute(app)
+        .post('/auth/signup')
+        .send({ name: 'Delete Me', email, password, role: 'renter' })
+      return { email, password, id: res.body.id, token: res.body.token }
+    }
+
+    it('deletes the account and its data, and the account can no longer log in', async () => {
+      const account = await newAccount()
+
+      // some data that belongs to this account
+      await FollowedArea.create({ user: account.id, areaId: 'astoria' })
+
+      const res = await request
+        .execute(app)
+        .post('/profile/delete')
+        .set('Authorization', `JWT ${account.token}`)
+        .send({ password: account.password })
+
+      expect(res).to.have.status(200)
+      expect(res.body.status).to.equal('Your account has been deleted.')
+
+      // their data is gone
+      expect(await FollowedArea.countDocuments({ user: account.id })).to.equal(
+        0,
+      )
+
+      // they can't log in any more
+      const login = await request
+        .execute(app)
+        .post('/auth/login')
+        .send({ email: account.email, password: account.password })
+      expect(login).to.have.status(401)
+
+      // and their old token no longer works
+      const me = await request
+        .execute(app)
+        .get('/auth/me')
+        .set('Authorization', `JWT ${account.token}`)
+      expect(me).to.have.status(401)
+    })
+
+    it('rejects a wrong password and keeps the account', async () => {
+      const account = await newAccount()
+
+      const res = await request
+        .execute(app)
+        .post('/profile/delete')
+        .set('Authorization', `JWT ${account.token}`)
+        .send({ password: 'wrongpass1' })
+
+      expect(res).to.have.status(401)
+      expect(res.body.error).to.equal('Incorrect password.')
+
+      // the account still works
+      const me = await request
+        .execute(app)
+        .get('/auth/me')
+        .set('Authorization', `JWT ${account.token}`)
+      expect(me).to.have.status(200)
+    })
+
+    it('rejects a request with no password', async () => {
+      const res = await request
+        .execute(app)
+        .post('/profile/delete')
+        .set('Authorization', `JWT ${token}`)
+        .send({})
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal('Please enter your password.')
+    })
+
+    it('returns 401 without a token', async () => {
+      const res = await request
+        .execute(app)
+        .post('/profile/delete')
+        .send({ password: 'password123' })
 
       expect(res).to.have.status(401)
     })
