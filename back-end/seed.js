@@ -2,6 +2,7 @@ import 'dotenv/config'
 import fs from 'fs'
 import mongoose from 'mongoose'
 import User from './models/User.js'
+import FollowedArea from './models/FollowedArea.js'
 import BankConnection from './models/BankConnection.js'
 import Report from './models/Report.js'
 import ShareLink from './models/ShareLink.js'
@@ -12,6 +13,9 @@ import Notification from './models/Notification.js'
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
   fs.readFileSync(new URL('./data/users.json', import.meta.url)),
+)
+const followedAreaIds = JSON.parse(
+  fs.readFileSync(new URL('./data/followed-areas.json', import.meta.url)),
 )
 const bankConnection = JSON.parse(
   fs.readFileSync(new URL('./data/bank-connection.json', import.meta.url)),
@@ -53,6 +57,13 @@ async function seed() {
   await BankConnection.deleteMany({})
   await BankConnection.create({ user: maya._id, ...bankConnection })
   console.log("Added Maya's bank connection")
+
+  // the areas Maya follows, added one at a time to keep their order
+  await FollowedArea.deleteMany({})
+  for (const areaId of followedAreaIds) {
+    await FollowedArea.create({ user: maya._id, areaId })
+  }
+  console.log(`Added ${followedAreaIds.length} followed areas`)
 
   // Maya's Reliability Report, with every section shared
   await Report.deleteMany({})
