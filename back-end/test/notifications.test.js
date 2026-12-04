@@ -150,7 +150,16 @@ describe('notification routes', function () {
       expect(notification.read).to.equal(true)
     }
   })
+  it('GET /notifications returns an empty list for a new user', async () => {
+    const otherToken = await getToken()
+    const res = await request
+      .execute(app)
+      .get('/notifications')
+      .set('Authorization', `JWT ${otherToken}`)
 
+    expect(res).to.have.status(200)
+    expect(res.body).to.be.an('array').with.lengthOf(0)
+  })
   it('GET /notifications returns 401 without a token', async () => {
     const res = await request.execute(app).get('/notifications')
 

@@ -57,7 +57,16 @@ describe('notification settings routes', function () {
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Please turn rent changes on or off.')
   })
+  it('POST /notifications/settings rejects a missing value', async () => {
+    const res = await request
+      .execute(app)
+      .post('/notifications/settings')
+      .set('Authorization', `JWT ${token}`)
+      .send({ rentChanges: true, reportOpened: true })
 
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Please turn lease renewals on or off.')
+  })
   it('GET /notifications/settings needs a login', async () => {
     const res = await request.execute(app).get('/notifications/settings')
 
