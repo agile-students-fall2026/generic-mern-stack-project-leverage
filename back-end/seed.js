@@ -7,6 +7,7 @@ import Report from './models/Report.js'
 import ShareLink from './models/ShareLink.js'
 import RentTrend from './models/RentTrend.js'
 import ApartmentCheck from './models/ApartmentCheck.js'
+import Notification from './models/Notification.js'
 
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
@@ -23,6 +24,9 @@ const shareLinks = JSON.parse(
 )
 const rentTrends = JSON.parse(
   fs.readFileSync(new URL('./data/rent-trends.json', import.meta.url)),
+)
+const notifications = JSON.parse(
+  fs.readFileSync(new URL('./data/notifications.json', import.meta.url)),
 )
 const apartmentChecks = JSON.parse(
   fs.readFileSync(new URL('./data/apartment-checks.json', import.meta.url)),
@@ -68,6 +72,13 @@ async function seed() {
     await ApartmentCheck.create({ user: maya._id, ...check })
   }
   console.log(`Added ${apartmentChecks.length} apartment checks`)
+
+  // Maya's four notifications
+  await Notification.deleteMany({})
+  for (const notification of notifications) {
+    await Notification.create({ user: maya._id, ...notification })
+  }
+  console.log(`Added ${notifications.length} notifications`)
 
   // the rent trend for every area
   await RentTrend.deleteMany({})
