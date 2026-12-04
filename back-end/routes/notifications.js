@@ -1,47 +1,64 @@
 import express from 'express'
-import fs from 'fs'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
+import Notification from '../models/Notification.js'
 import NotificationSettings from '../models/NotificationSettings.js'
 
-// load the notifications once, when the server starts
-const notifications = JSON.parse(
-  fs.readFileSync(new URL('../data/notifications.json', import.meta.url)),
-)
+// a kind is shown unless the user turned it off in their settings
+function isKindOn(settings, kind) {
+  if (!settings) {
+    return true
+  }
+  return settings[kind] !== false
+}
 
 const router = express.Router()
 
-// all notifications, newest first
-router.get('/', (req, res) => {
-  const sortedNotifications = [...notifications].sort((a, b) =>
-    b.createdAt.localeCompare(a.createdAt),
-  )
-  res.json(sortedNotifications)
+// the logged-in user's notifications, newest first, without the kinds they turned off
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    const notifications = await Notification.find({
+      user: req.user._id,
+    }).sort({ createdAt: -1 })
+    const settings = await NotificationSettings.findOne({ user: req.user._id })
+
+    const shownNotifications = notifications.filter(notification =>
+      isKindOn(settings, notification.kind),
+    )
+    res.json(shownNotifications)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load your notifications.' })
+  }
 })
 
-// marks one notification as read, or all of them when no id is sent
-// this is kept in memory until the server restarts, the database comes in Sprint 3
-router.post('/read', (req, res) => {
-  let notificationId = null
-  if (req.body) {
-    notificationId = req.body.id
-  }
-
-  if (notificationId) {
-    const notification = notifications.find(item => item.id === notificationId)
-    if (!notification) {
-      return res.status(404).json({ error: 'Notification not found.' })
+// marks one of the user's notifications as read, or all of them when no id is sent
+router.post(
+  '/read',
+  requireAuth,
+  body('id').optional().isString().withMessage('Please choose a notification.'),
+  validate,
+  async (req, res) => {
+    try {
+      if (req.body.id) {
+        const notification = await Notification.findOne({
+          id: req.body.id,
+          user: req.user._id,
+        })
+        if (!notification) {
+          return res.status(404).json({ error: 'Notification not found.' })
+        }
+        notification.read = true
+        await notification.save()
+      } else {
+        await Notification.updateMany({ user: req.user._id }, { read: true })
+      }
+      res.json({ success: true })
+    } catch (err) {
+      res.status(500).json({ error: 'Could not save your notifications.' })
     }
-    notification.read = true
-  } else {
-    for (const notification of notifications) {
-      notification.read = true
-    }
-  }
-
-  res.json({ success: true })
-})
+  },
+)
 
 // which kinds of notifications the logged-in user wants, all on if they never saved any
 router.get('/settings', requireAuth, async (req, res) => {
