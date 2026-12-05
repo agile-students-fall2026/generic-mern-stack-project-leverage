@@ -1,6 +1,7 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
+import User from '../models/User.js'
 
 use(chaiHttp)
 
@@ -19,6 +20,19 @@ const signUp = async (changes = {}) => {
   }
   const res = await request.execute(app).post('/auth/signup').send(account)
   return { account, res }
+}
+
+// gives an account a reset token and returns the token
+const giveResetToken = async (email, minutesLeft = 60) => {
+  const token = `test-token-${Math.random().toString(36).slice(2)}`
+  await User.updateOne(
+    { email },
+    {
+      resetTokenHash: User.hashResetToken(token),
+      resetTokenExpires: new Date(Date.now() + minutesLeft * 60 * 1000),
+    },
+  )
+  return token
 }
 
 describe('Auth routes', function () {
@@ -131,7 +145,7 @@ describe('Auth routes', function () {
       expect(res.body.error).to.equal('Incorrect email or password.')
     })
   })
-  
+
   describe('POST /auth/logout', () => {
     it('confirms the user is logged out', async () => {
       const res = await request.execute(app).post('/auth/logout')
@@ -159,18 +173,23 @@ describe('Auth routes', function () {
       expect(res.body).to.not.have.property('password')
     })
   })
-  
+
   describe('POST /auth/forgot-password', () => {
-    it('gives the same reply for an email with an account', async () => {
+    it('saves a reset token for an email with an account', async () => {
+      const { account } = await signUp()
+
       const res = await request
         .execute(app)
         .post('/auth/forgot-password')
-        .send({ email: 'maya.rahman@example.com' })
+        .send({ email: account.email })
 
       expect(res).to.have.status(200)
       expect(res.body.status).to.equal(
         'If an account exists for this email, a reset link has been sent.',
       )
+      const user = await User.findOne({ email: account.email })
+      expect(user.resetTokenHash).to.be.a('string')
+      expect(user.resetTokenExpires > new Date()).to.be.true
     })
 
     it('gives the same reply for an email with no account', async () => {
@@ -197,21 +216,82 @@ describe('Auth routes', function () {
   })
 
   describe('POST /auth/reset-password', () => {
-    it('accepts a valid new password', async () => {
+    it('saves the new password, so the user can log in with it', async () => {
+      const { account } = await signUp()
+      const token = await giveResetToken(account.email)
+
+      const res = await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token, password: 'newpass123', confirm: 'newpass123' })
+
+      expect(res).to.have.status(200)
+      expect(res.body.status).to.equal('Your password has been updated.')
+
+      const login = await request
+        .execute(app)
+        .post('/auth/login')
+        .send({ email: account.email, password: 'newpass123' })
+      expect(login).to.have.status(200)
+    })
+
+    it('saves the new password hashed, not as plain text', async () => {
+      const { account } = await signUp()
+      const token = await giveResetToken(account.email)
+
+      await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token, password: 'newpass123', confirm: 'newpass123' })
+
+      const user = await User.findOne({ email: account.email })
+      expect(user.password).to.not.equal('newpass123')
+      expect(user.validPassword('newpass123')).to.be.true
+    })
+
+    it('only lets a reset link be used once', async () => {
+      const { account } = await signUp()
+      const token = await giveResetToken(account.email)
+      const passwords = { token, password: 'newpass123', confirm: 'newpass123' }
+
+      await request.execute(app).post('/auth/reset-password').send(passwords)
+      const res = await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send(passwords)
+
+      expect(res).to.have.status(400)
+    })
+
+    it('rejects an expired reset link', async () => {
+      const { account } = await signUp()
+      const token = await giveResetToken(account.email, -1)
+
+      const res = await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token, password: 'newpass123', confirm: 'newpass123' })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal(
+        'This reset link is not valid or has expired. Please request a new one.',
+      )
+    })
+
+    it('rejects a wrong or missing token', async () => {
       const res = await request
         .execute(app)
         .post('/auth/reset-password')
         .send({ password: 'newpass123', confirm: 'newpass123' })
 
-      expect(res).to.have.status(200)
-      expect(res.body.status).to.equal('Your password has been updated.')
+      expect(res).to.have.status(400)
     })
 
     it('rejects a password shorter than 8 characters', async () => {
       const res = await request
         .execute(app)
         .post('/auth/reset-password')
-        .send({ password: 'abc', confirm: 'abc' })
+        .send({ token: 'any', password: 'abc', confirm: 'abc' })
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
@@ -223,7 +303,7 @@ describe('Auth routes', function () {
       const res = await request
         .execute(app)
         .post('/auth/reset-password')
-        .send({ password: 'newpass123', confirm: 'different1' })
+        .send({ token: 'any', password: 'newpass123', confirm: 'different1' })
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal('The passwords do not match.')
