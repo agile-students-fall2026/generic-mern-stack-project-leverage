@@ -5,5 +5,12 @@
     "email": "maya.rahman@example.com",
     "password": "password123",
     "role": "renter"
+  },
+  {
+    "id": "user-2",
+    "name": "Daniel Ortiz",
+    "email": "daniel.ortiz@example.com",
+    "password": "password123",
+    "role": "landlord"
   }
 ]
