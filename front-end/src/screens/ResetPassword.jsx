@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import Button from '../components/ui/Button.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import TextField from '../components/ui/TextField.jsx'
@@ -7,6 +8,10 @@ import { resetPassword } from '../data/api.js'
 const MIN_PASSWORD_LENGTH = 8
 
 export default function ResetPassword() {
+  // the token from the reset link
+  const [searchParams] = useSearchParams()
+  const token = searchParams.get('token') ?? ''
+
   const [form, setForm] = useState({ password: '', confirm: '' })
   const [updated, setUpdated] = useState(false)
   const [error, setError] = useState('')
@@ -23,7 +28,7 @@ export default function ResetPassword() {
     setError('')
 
     try {
-      await resetPassword(form)
+      await resetPassword({ ...form, token })
       setUpdated(true)
     } catch (err) {
       setError(err.message)
