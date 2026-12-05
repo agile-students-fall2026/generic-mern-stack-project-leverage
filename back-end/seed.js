@@ -7,6 +7,7 @@ import BankConnection from './models/BankConnection.js'
 import Report from './models/Report.js'
 import ShareLink from './models/ShareLink.js'
 import RentTrend from './models/RentTrend.js'
+import Area from './models/Area.js'
 import ApartmentCheck from './models/ApartmentCheck.js'
 import Notification from './models/Notification.js'
 import LinkOpen from './models/LinkOpen.js'
@@ -29,6 +30,9 @@ const shareLinks = JSON.parse(
 )
 const rentTrends = JSON.parse(
   fs.readFileSync(new URL('./data/rent-trends.json', import.meta.url)),
+)
+const areas = JSON.parse(
+  fs.readFileSync(new URL('./data/areas.json', import.meta.url)),
 )
 const notifications = JSON.parse(
   fs.readFileSync(new URL('./data/notifications.json', import.meta.url)),
@@ -112,6 +116,11 @@ async function seed() {
     await Notification.create({ user: maya._id, ...notification })
   }
   console.log(`Added ${notifications.length} notifications`)
+
+  // every area, in the same order as areas.json
+  await Area.deleteMany({})
+  await Area.insertMany(areas)
+  console.log(`Added ${areas.length} areas`)
 
   // the rent trend for every area
   await RentTrend.deleteMany({})
