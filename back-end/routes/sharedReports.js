@@ -1,11 +1,13 @@
 import express from 'express'
 import ShareLink from '../models/ShareLink.js'
 import Report from '../models/Report.js'
+import LinkOpen from '../models/LinkOpen.js'
+import optionalAuth from '../middleware/optionalAuth.js'
 
 const router = express.Router()
 
-//find the share link by its id, then the renter's report
-router.get('/:linkId', async (req, res) => {
+//find the share link by its id, then the renter's report, and save that the link was opened
+router.get('/:linkId', optionalAuth, async (req, res) => {
   try {
     const link = await ShareLink.findOne({ id: req.params.linkId })
     if (!link) {
@@ -15,6 +17,14 @@ router.get('/:linkId', async (req, res) => {
     const report = await Report.findOne({ user: link.user })
     if (!report) {
       return res.status(404).json({ error: 'Report not found' })
+    }
+
+    // save that the link was opened, unless it's turned off or the renter is viewing their own link
+    const openedByRenter = req.user && req.user._id.equals(link.user)
+    if (link.active && !openedByRenter) {
+      const landlord = req.user?.role === 'landlord' ? req.user._id : null
+      await LinkOpen.create({ linkId: link.id, renter: link.user, landlord })
+      await ShareLink.updateOne({ _id: link._id }, { lastOpenedAt: new Date() })
     }
 
     // only send the sections the renter chose to share
