@@ -18,22 +18,23 @@ router.get('/:linkId', async (req, res) => {
 
   // only send the sections the renter chose to share
   const sharedSections = {}
+  if (link.active) {
+    if (report.sections.includes('months')) {
+      sharedSections.monthsVerified = report.monthsVerified
+    }
 
-  if (report.sections.includes('months')) {
-    sharedSections.monthsVerified = report.monthsVerified
-  }
+    if (report.sections.includes('onTime')) {
+      sharedSections.onTimePayments = report.onTimePayments
+      sharedSections.totalPayments = report.totalPayments
+    }
 
-  if (report.sections.includes('onTime')) {
-    sharedSections.onTimePayments = report.onTimePayments
-    sharedSections.totalPayments = report.totalPayments
-  }
+    if (report.sections.includes('income')) {
+      sharedSections.incomeStability = report.incomeStability
+    }
 
-  if (report.sections.includes('income')) {
-    sharedSections.incomeStability = report.incomeStability
-  }
-
-  if (report.sections.includes('rentToIncome')) {
-    sharedSections.rentToIncomePercent = report.rentToIncomePercent
+    if (report.sections.includes('rentToIncome')) {
+      sharedSections.rentToIncomePercent = report.rentToIncomePercent
+    }
   }
 
   res.json({
