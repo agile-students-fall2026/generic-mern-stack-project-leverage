@@ -1,29 +1,32 @@
 import express from 'express'
-import fs from 'fs'
+import ApartmentCheck from '../models/ApartmentCheck.js'
+import Comparable from '../models/Comparable.js'
 
-// load the comparable apartments and the apartment checks once, when the server starts
-const comparables = JSON.parse(
-  fs.readFileSync(new URL('../data/comparables.json', import.meta.url)),
-)
-const apartmentChecks = JSON.parse(
-  fs.readFileSync(new URL('../data/apartment-checks.json', import.meta.url)),
-)
+// only the fields the Comparables screen uses, without the database's own fields
+const COMPARABLE_FIELDS =
+  'id checkId address areaId rent bedrooms bathrooms distanceMiles imageUrl -_id'
 
 const router = express.Router()
 
 // apartments near a check, only the ones with the same bedrooms and bathrooms
-router.get('/:checkId', (req, res) => {
-  const check = apartmentChecks.find(item => item.id === req.params.checkId)
-  if (!check) {
-    return res.status(404).json({ error: 'Apartment check not found.' })
+router.get('/:checkId', async (req, res) => {
+  try {
+    const check = await ApartmentCheck.findOne({ id: req.params.checkId })
+    if (!check) {
+      return res.status(404).json({ error: 'Apartment check not found.' })
+    }
+    const result = await Comparable.find({
+      checkId: check.id,
+      bedrooms: check.bedrooms,
+      bathrooms: check.bathrooms,
+    })
+      .sort({ _id: 1 })
+      .select(COMPARABLE_FIELDS)
+      .lean()
+    res.json(result)
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load the comparable apartments.' })
   }
-  const result = comparables.filter(
-    apartment =>
-      apartment.checkId === check.id &&
-      apartment.bedrooms === check.bedrooms &&
-      apartment.bathrooms === check.bathrooms,
-  )
-  res.json(result)
 })
 
 export default router
