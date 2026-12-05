@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import Toggle from '../components/ui/Toggle.jsx'
-import { formatDate } from '../data/format.js'
+import { formatDate, formatTimestamp } from '../data/format.js'
 import { getShareLinks, updateShareLink } from '../data/api.js'
 
 export default function ActiveShareLinks() {
@@ -84,7 +84,10 @@ export default function ActiveShareLinks() {
                   {link.url}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Created {formatDate(link.createdOn)}
+                  Created {formatDate(link.createdOn)} ·{' '}
+                  {link.lastOpenedAt
+                    ? `Last opened ${formatTimestamp(link.lastOpenedAt)}`
+                    : 'Not opened yet'}
                 </p>
               </div>
 
