@@ -16,6 +16,32 @@ router.get('/:linkId', async (req, res) => {
     return res.status(404).json({ error: 'Report not found' })
   }
 
-  res.json(report)
+  // only send the sections the renter chose to share
+  const sharedSections = {}
+
+  if (report.sections.includes('months')) {
+    sharedSections.monthsVerified = report.monthsVerified
+  }
+
+  if (report.sections.includes('onTime')) {
+    sharedSections.onTimePayments = report.onTimePayments
+    sharedSections.totalPayments = report.totalPayments
+  }
+
+  if (report.sections.includes('income')) {
+    sharedSections.incomeStability = report.incomeStability
+  }
+
+  if (report.sections.includes('rentToIncome')) {
+    sharedSections.rentToIncomePercent = report.rentToIncomePercent
+  }
+
+  res.json({
+    id: link.id,
+    renterFirstName: report.renterFirstName,
+    linkActive: link.active,
+    verifiedOn: report.verifiedOn,
+    sharedSections,
+  })
 })
 export default router
