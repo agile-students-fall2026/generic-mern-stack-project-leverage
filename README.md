@@ -150,7 +150,7 @@ The back-end stores its data in a MongoDB Atlas database, so it needs two secret
    npm run seed
    ```
 
-   `npm run seed` replaces what is in the database with the demo data from `back-end/data/` (the demo user Maya and her bank connection, Reliability Report and share links). It prints a line for each kind of data it adds. Run it again any time you want to reset the demo data, but tell the team first, because it also removes any accounts made since.
+   `npm run seed` replaces what is in the database with the demo data from `back-end/data/` (the demo renter Maya and her bank connection, Reliability Report and share links, and the demo landlord Daniel, who has opened two of her links). It prints a line for each kind of data it adds. Run it again any time you want to reset the demo data, but tell the team first, because it also removes any accounts made since.
 
 3. Start the server:
 
@@ -160,7 +160,7 @@ The back-end stores its data in a MongoDB Atlas database, so it needs two secret
 
 The Express server starts on [http://localhost:3000](http://localhost:3000) and prints `Server running on port: 3000` and `Connected to MongoDB`. Leave this terminal running. Opening [http://localhost:3000](http://localhost:3000) in a browser shows `Leverage back-end is running`.
 
-**Demo log in:** `maya.rahman@example.com` / `password123`. This account is added by `npm run seed`.
+**Demo log in:** renter `maya.rahman@example.com` / `password123`, or landlord `daniel.ortiz@example.com` / `password123`. Both accounts are added by `npm run seed`.
 
 ### 3. Run the front-end
 
@@ -184,7 +184,7 @@ Useful pages to start from:
 - Renter flow: http://localhost:5173/signup or http://localhost:5173/
 - Landlord flow: http://localhost:5173/landlord
 - A shared report opened from a link, without an account: http://localhost:5173/r/rpt-104
-- Forgot password: http://localhost:5173/forgot-password
+- Forgot password: http://localhost:5173/forgot-password (there's no email service yet, so the reset link is printed in the back-end terminal)
 
 ### Run the back-end tests
 
