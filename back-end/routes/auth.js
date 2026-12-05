@@ -1,4 +1,5 @@
 import express from 'express'
+import crypto from 'crypto'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
@@ -76,33 +77,79 @@ router.post('/logout', (req, res) => {
   res.json({ status: 'Logged out' })
 })
 
-router.post('/forgot-password', (req, res) => {
-  const { email } = req.body
+const RESET_SENT =
+  'If an account exists for this email, a reset link has been sent.'
+const INVALID_RESET_LINK =
+  'This reset link is not valid or has expired. Please request a new one.'
 
-  if (!email) {
-    return res.status(400).json({ error: 'Please enter your email.' })
-  }
+// how long a reset link works for
+const RESET_LINK_MINUTES = 60
 
-  // same reply whether or not the email has an account
-  res.json({
-    status: 'If an account exists for this email, a reset link has been sent.',
-  })
-})
+router.post(
+  '/forgot-password',
+  body('email').trim().notEmpty().withMessage('Please enter your email.'),
+  validate,
+  async (req, res) => {
+    const email = req.body.email.toLowerCase()
 
-router.post('/reset-password', (req, res) => {
-  const { password, confirm } = req.body
+    try {
+      const user = await User.findOne({ email })
 
-  if (!password || password.length < 8) {
-    return res
-      .status(400)
-      .json({ error: 'Your password must be at least 8 characters.' })
-  }
+      // only accounts that exist get a token, but the reply is the same either way
+      if (user) {
+        const token = crypto.randomBytes(32).toString('hex')
+        user.resetTokenHash = User.hashResetToken(token)
+        user.resetTokenExpires = new Date(
+          Date.now() + RESET_LINK_MINUTES * 60 * 1000,
+        )
+        await user.save()
 
-  if (password !== confirm) {
-    return res.status(400).json({ error: 'The passwords do not match.' })
-  }
+        // there is no email service yet, so print the link in the server's terminal instead
+        if (process.env.NODE_ENV !== 'test') {
+          console.log(
+            `Password reset link for ${email}: http://localhost:5173/reset-password?token=${token}`,
+          )
+        }
+      }
 
-  res.json({ status: 'Your password has been updated.' })
-})
+      res.json({ status: RESET_SENT })
+    } catch (err) {
+      res.status(500).json({ error: 'Could not send the reset link.' })
+    }
+  },
+)
 
+router.post(
+  '/reset-password',
+  body('password')
+    .isLength({ min: 8 })
+    .withMessage('Your password must be at least 8 characters.'),
+  body('confirm')
+    .custom((confirm, { req }) => confirm === req.body.password)
+    .withMessage('The passwords do not match.'),
+  body('token').isString().notEmpty().withMessage(INVALID_RESET_LINK),
+  validate,
+  async (req, res) => {
+    try {
+      // find the account whose token matches and hasn't expired
+      const user = await User.findOne({
+        resetTokenHash: User.hashResetToken(req.body.token),
+        resetTokenExpires: { $gt: new Date() },
+      })
+      if (!user) {
+        return res.status(400).json({ error: INVALID_RESET_LINK })
+      }
+
+      // the User model hashes the new password when it's saved; the link only works once
+      user.password = req.body.password
+      user.resetTokenHash = null
+      user.resetTokenExpires = null
+      await user.save()
+
+      res.json({ status: 'Your password has been updated.' })
+    } catch (err) {
+      res.status(500).json({ error: 'Could not update your password.' })
+    }
+  },
+)
 export default router

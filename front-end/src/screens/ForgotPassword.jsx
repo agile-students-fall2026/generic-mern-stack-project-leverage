@@ -31,8 +31,6 @@ export default function ForgotPassword() {
           subtitle={`We sent a reset link to ${email}. It can take a few minutes to arrive.`}
         />
         <div className="space-y-3">
-          {/* Stands in for the link in the email until the back-end sends real emails. */}
-          <Button to="/reset-password">Open reset link</Button>
           <Button to="/login" variant="secondary">
             Back to log in
           </Button>
