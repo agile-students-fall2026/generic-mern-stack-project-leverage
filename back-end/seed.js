@@ -9,6 +9,7 @@ import ShareLink from './models/ShareLink.js'
 import RentTrend from './models/RentTrend.js'
 import ApartmentCheck from './models/ApartmentCheck.js'
 import Notification from './models/Notification.js'
+import LinkOpen from './models/LinkOpen.js'
 
 // loads the demo data from back-end/data into the database, run with: npm run seed
 const users = JSON.parse(
@@ -34,6 +35,9 @@ const notifications = JSON.parse(
 )
 const apartmentChecks = JSON.parse(
   fs.readFileSync(new URL('./data/apartment-checks.json', import.meta.url)),
+)
+const linkOpens = JSON.parse(
+  fs.readFileSync(new URL('./data/link-opens.json', import.meta.url)),
 )
 
 async function seed() {
@@ -76,6 +80,24 @@ async function seed() {
     await ShareLink.create({ user: maya._id, ...link })
   }
   console.log(`Added ${shareLinks.length} share links`)
+
+  // the demo landlord has opened Maya's links, so the landlord screens have data
+  const landlord = await User.findOne({ email: 'daniel.ortiz@example.com' })
+  await LinkOpen.deleteMany({})
+  for (const open of linkOpens) {
+    const openedAt = new Date(Date.now() - open.daysAgo * 24 * 60 * 60 * 1000)
+
+    // insert straight into the collection, so createdAt is the demo date instead of now
+    await LinkOpen.collection.insertOne({
+      linkId: open.linkId,
+      renter: maya._id,
+      landlord: landlord._id,
+      createdAt: openedAt,
+      updatedAt: openedAt,
+    })
+    await ShareLink.updateOne({ id: open.linkId }, { lastOpenedAt: openedAt })
+  }
+  console.log(`Added ${linkOpens.length} link opens`)
 
   // Maya's three apartment checks
   await ApartmentCheck.deleteMany({})
