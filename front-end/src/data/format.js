@@ -7,6 +7,14 @@ export function formatDate(isoDate) {
   })
 }
 
+// for full timestamps saved by the database, shown in the user's own time zone
+export function formatTimestamp(timestamp) {
+  return new Date(timestamp).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
 export function formatRent(amount) {
   return `$${amount.toLocaleString('en-US')}`
 }
