@@ -13,6 +13,7 @@ const shareLinkSchema = new Schema(
     sharedWith: { type: String, required: true, maxlength: 60 },
     createdOn: { type: String, required: true },
     active: { type: Boolean, default: true },
+    lastOpenedAt: { type: Date, default: null },
   },
   { timestamps: true },
 )
