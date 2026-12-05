@@ -1,6 +1,7 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
+import LinkOpen from '../models/LinkOpen.js'
 import { getToken } from './helpers.js'
 
 use(chaiHttp)
@@ -47,19 +48,63 @@ describe('shared reports route', function () {
     expect(res.body).to.not.have.property('bankName')
   })
 
-  // a turned-off link sends no report data at all
+  // opening a link without logging in is saved with no landlord
+  it('GET /shared-reports/:linkId saves the open and the last opened time', async () => {
+    const opens = await LinkOpen.find({ linkId })
+    expect(opens).to.have.length(1)
+    expect(opens[0].landlord).to.be.null
+
+    const res = await request
+      .execute(app)
+      .get('/share-links')
+      .set('Authorization', `JWT ${token}`)
+    expect(res.body[0].lastOpenedAt).to.be.a('string')
+  })
+
+  // a logged-in landlord is saved on the open
+  it('GET /shared-reports/:linkId saves which landlord opened it', async () => {
+    const landlordToken = await getToken('landlord')
+    const me = await request
+      .execute(app)
+      .get('/auth/me')
+      .set('Authorization', `JWT ${landlordToken}`)
+
+    await request
+      .execute(app)
+      .get(`/shared-reports/${linkId}`)
+      .set('Authorization', `JWT ${landlordToken}`)
+
+    const open = await LinkOpen.findOne({ linkId, landlord: me.body.id })
+    expect(open).to.not.be.null
+  })
+
+  // a renter viewing their own link is not a landlord opening it
+  it('GET /shared-reports/:linkId does not save the renter viewing their own link', async () => {
+    const before = await LinkOpen.countDocuments({ linkId })
+
+    await request
+      .execute(app)
+      .get(`/shared-reports/${linkId}`)
+      .set('Authorization', `JWT ${token}`)
+
+    expect(await LinkOpen.countDocuments({ linkId })).to.equal(before)
+  })
+
+  // a turned-off link sends no report data at all, and is not saved
   it('GET /shared-reports/:linkId sends no sections when the link is off', async () => {
     await request
       .execute(app)
       .post(`/share-links/${linkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ active: false })
+    const before = await LinkOpen.countDocuments({ linkId })
 
     const res = await request.execute(app).get(`/shared-reports/${linkId}`)
 
     expect(res).to.have.status(200)
     expect(res.body.linkActive).to.equal(false)
     expect(res.body.sharedSections).to.deep.equal({})
+    expect(await LinkOpen.countDocuments({ linkId })).to.equal(before)
   })
 
   it('GET /shared-reports with a wrong id returns 404', done => {
