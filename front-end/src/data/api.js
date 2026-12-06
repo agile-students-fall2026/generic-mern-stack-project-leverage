@@ -59,6 +59,12 @@ export async function getArea(areaId) {
   }
 }
 
+// two areas side by side, each with its rent trend points
+export function compareAreas(first, second) {
+  const params = new URLSearchParams({ first, second })
+  return request(`/areas/compare?${params}`)
+}
+
 export async function getRentTrend(areaId) {
   try {
     return await request(`/rent-trends/${areaId}`)

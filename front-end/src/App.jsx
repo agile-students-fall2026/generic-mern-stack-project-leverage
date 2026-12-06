@@ -4,6 +4,7 @@ import ActiveShareLinks from './screens/ActiveShareLinks.jsx'
 import CheckApartment from './screens/CheckApartment.jsx'
 import ChooseApartment from './screens/ChooseApartment.jsx'
 import ComparableApartments from './screens/ComparableApartments.jsx'
+import CompareAreas from './screens/CompareAreas.jsx'
 import ConnectBank from './screens/ConnectBank.jsx'
 import ExploreAreas from './screens/ExploreAreas.jsx'
 import FollowedAreas from './screens/FollowedAreas.jsx'
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="areas/:areaId" element={<RentTrends />} />
           <Route path="followed-areas" element={<FollowedAreas />} />
           <Route path="explore" element={<ExploreAreas />} />
+          <Route path="compare" element={<CompareAreas />} />
           <Route path="negotiate" element={<ChooseApartment />} />
           <Route path="negotiate/:checkId" element={<NegotiationMessage />} />
           <Route
