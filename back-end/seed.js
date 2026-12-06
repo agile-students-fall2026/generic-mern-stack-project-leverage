@@ -9,6 +9,7 @@ import ShareLink from './models/ShareLink.js'
 import RentTrend from './models/RentTrend.js'
 import Area from './models/Area.js'
 import ApartmentCheck from './models/ApartmentCheck.js'
+import Comparable from './models/Comparable.js'
 import Notification from './models/Notification.js'
 import LinkOpen from './models/LinkOpen.js'
 
@@ -39,6 +40,9 @@ const notifications = JSON.parse(
 )
 const apartmentChecks = JSON.parse(
   fs.readFileSync(new URL('./data/apartment-checks.json', import.meta.url)),
+)
+const comparables = JSON.parse(
+  fs.readFileSync(new URL('./data/comparables.json', import.meta.url)),
 )
 const linkOpens = JSON.parse(
   fs.readFileSync(new URL('./data/link-opens.json', import.meta.url)),
@@ -109,6 +113,11 @@ async function seed() {
     await ApartmentCheck.create({ user: maya._id, ...check })
   }
   console.log(`Added ${apartmentChecks.length} apartment checks`)
+
+  // the apartments near Maya's checks, in the same order as comparables.json
+  await Comparable.deleteMany({})
+  await Comparable.insertMany(comparables)
+  console.log(`Added ${comparables.length} comparables`)
 
   // Maya's four notifications
   await Notification.deleteMany({})
