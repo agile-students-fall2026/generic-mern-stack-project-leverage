@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Button from '../components/ui/Button.jsx'
 import Card from '../components/ui/Card.jsx'
 import PercentChange from '../components/ui/PercentChange.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
@@ -42,8 +43,14 @@ export default function ExploreAreas() {
         onChange={event => setQuery(event.target.value)}
         placeholder="Search area or address"
         aria-label="Search areas"
-        className="mb-8 w-full border border-ink bg-surface px-3 py-3 text-base placeholder:text-muted focus:outline-none"
+        className="mb-4 w-full border border-ink bg-surface px-3 py-3 text-base placeholder:text-muted focus:outline-none"
       />
+
+      <div className="mb-8">
+        <Button to="/compare" variant="secondary">
+          Compare two areas
+        </Button>
+      </div>
 
       {!search && <SectionTitle>Popular areas</SectionTitle>}
 
