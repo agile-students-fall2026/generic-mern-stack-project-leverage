@@ -43,25 +43,37 @@ router.post(
   },
 )
 
-router.post('/login', async (req, res) => {
-  const email = String(req.body.email || '')
-    .trim()
-    .toLowerCase()
-  const password = String(req.body.password || '')
+const LOGIN_FAILED = 'Incorrect email or password.'
 
-  try {
-    const user = await User.findOne({ email })
+router.post(
+  '/login',
+  body('email').trim().isEmail().withMessage(LOGIN_FAILED),
+  body('password')
+    .isString()
+    .withMessage(LOGIN_FAILED)
+    .notEmpty()
+    .withMessage(LOGIN_FAILED),
+  validate,
+  async (req, res) => {
+    const email = String(req.body.email || '')
+      .trim()
+      .toLowerCase()
+    const password = String(req.body.password || '')
 
-    // same message for an unknown email and a wrong password
-    if (!user || !password || !user.validPassword(password)) {
-      return res.status(401).json({ error: 'Incorrect email or password.' })
+    try {
+      const user = await User.findOne({ email })
+
+      // same message for an unknown email and a wrong password
+      if (!user || !password || !user.validPassword(password)) {
+        return res.status(401).json({ error: 'Incorrect email or password.' })
+      }
+
+      res.json(user.toAuthJSON())
+    } catch (err) {
+      res.status(500).json({ error: 'Could not log in.' })
     }
-
-    res.json(user.toAuthJSON())
-  } catch (err) {
-    res.status(500).json({ error: 'Could not log in.' })
-  }
-})
+  },
+)
 
 // the logged-in user's details, read from their token
 router.get('/me', requireAuth, (req, res) => {
