@@ -1,14 +1,9 @@
 import express from 'express'
-import fs from 'fs'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
+import Area from '../models/Area.js'
 import FollowedArea from '../models/FollowedArea.js'
-
-// load the areas once, when the server starts
-const areas = JSON.parse(
-  fs.readFileSync(new URL('../data/areas.json', import.meta.url)),
-)
 
 const router = express.Router()
 
@@ -19,6 +14,15 @@ router.get('/', requireAuth, async (req, res) => {
       createdAt: 1,
       _id: 1,
     })
+    // load only the areas this user follows, then keep them in the order they were followed
+    // the select keeps the same fields as before, without the database's _id and timestamps
+    const areas = await Area.find({
+      id: { $in: followed.map(item => item.areaId) },
+    })
+      .select(
+        'id name borough zipCodes averageRent changePastYear popular -_id',
+      )
+      .lean()
     const followedAreas = followed
       .map(item => areas.find(area => area.id === item.areaId))
       .filter(area => area)
@@ -30,8 +34,16 @@ router.get('/', requireAuth, async (req, res) => {
 
 // check the area and the follow choice before they go into the database
 const followChecks = [
+  // the ID must be a string first, so an object like { "$ne": null } can't reach the database query
   body('areaId')
-    .custom(areaId => areas.some(area => area.id === areaId))
+    .isString()
+    .withMessage('No area with this ID')
+    .bail()
+    .custom(async areaId => {
+      if (!(await Area.exists({ id: areaId }))) {
+        throw new Error('No area with this ID')
+      }
+    })
     .withMessage('No area with this ID'),
   body('following')
     .custom(following => typeof following === 'boolean')

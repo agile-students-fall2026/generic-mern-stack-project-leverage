@@ -4,9 +4,12 @@ import app from '../app.js'
 import ApartmentCheck from '../models/ApartmentCheck.js'
 import Area from '../models/Area.js'
 import FollowedArea from '../models/FollowedArea.js'
-import { getToken } from './helpers.js'
+import { addAreas, getToken } from './helpers.js'
 
 use(chaiHttp)
+
+// these tests use real areas like Astoria, so make sure they are in the test database
+before(addAreas)
 
 // makes one database call throw until the test puts it back,
 // so a test can check what a route sends when the database fails

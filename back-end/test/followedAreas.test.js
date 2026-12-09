@@ -2,9 +2,12 @@ import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
 import FollowedArea from '../models/FollowedArea.js'
-import { getToken } from './helpers.js'
+import { addAreas, getToken } from './helpers.js'
 
 use(chaiHttp)
+
+// these tests use real areas like Astoria, so make sure they are in the test database
+before(addAreas)
 
 // gets the followed areas of the user with this token
 function getFollowed(token) {
