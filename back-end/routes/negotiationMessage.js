@@ -1,18 +1,11 @@
 import express from 'express'
-import fs from 'fs'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
 import ApartmentCheck from '../models/ApartmentCheck.js'
 import Report from '../models/Report.js'
-
-// areas and comparable apartments are the same for every renter, so they still come from the data files
-const areas = JSON.parse(
-  fs.readFileSync(new URL('../data/areas.json', import.meta.url))
-)
-const comparables = JSON.parse(
-  fs.readFileSync(new URL('../data/comparables.json', import.meta.url))
-)
+import Area from '../models/Area.js'
+import Comparable from '../models/Comparable.js'
 
 // same money format as formatRent in the front-end's format.js
 function formatRent(amount) {
@@ -36,7 +29,7 @@ function draftMessage({
 }) {
   const isRenewal = currentRent > 0
   const percent = Math.round(
-    ((proposedRent - check.localAverage) / check.localAverage) * 100
+    ((proposedRent - check.localAverage) / check.localAverage) * 100,
   )
 
   let comparison = 'right at the local average'
@@ -53,15 +46,15 @@ function draftMessage({
   const market = `${comparableCount} comparable ${
     check.bedrooms
   }-bedroom apartments in ${areaName} rent for between ${formatRent(
-    check.rangeLow
+    check.rangeLow,
   )} and ${formatRent(check.rangeHigh)}, and the local average is ${formatRent(
-    check.localAverage
+    check.localAverage,
   )}.`
 
   let rent = `At ${formatRent(proposedRent)}, the rent is ${comparison}.`
   if (isRenewal) {
     const change = Math.round(
-      ((proposedRent - currentRent) / currentRent) * 100
+      ((proposedRent - currentRent) / currentRent) * 100,
     )
     // compare the proposed rent with the current rent
     let changeText = `${change}% higher than`
@@ -71,9 +64,9 @@ function draftMessage({
       changeText = 'the same as'
     }
     rent = `The proposed rent of ${formatRent(
-      proposedRent
+      proposedRent,
     )} is ${changeText} my current ${formatRent(
-      currentRent
+      currentRent,
     )}, and puts it ${comparison}.`
   }
 
@@ -81,22 +74,22 @@ function draftMessage({
 
   if (report) {
     paragraphs.push(
-      `I've also paid rent on time ${report.onTimePayments} out of ${report.totalPayments} months, verified through Leverage, so you can count on me as a reliable tenant.`
+      `I've also paid rent on time ${report.onTimePayments} out of ${report.totalPayments} months, verified through Leverage, so you can count on me as a reliable tenant.`,
     )
   }
 
   if (percent > 0) {
     const target = roundToNearest25(
-      Math.max(check.localAverage, isRenewal ? currentRent : 0)
+      Math.max(check.localAverage, isRenewal ? currentRent : 0),
     )
     paragraphs.push(
       `Would you consider ${formatRent(
-        target
-      )} a month? I'd be glad to sign at that rent.`
+        target,
+      )} a month? I'd be glad to sign at that rent.`,
     )
   } else {
     paragraphs.push(
-      "The rent looks fair for the area, and I'd be glad to move forward."
+      "The rent looks fair for the area, and I'd be glad to move forward.",
     )
   }
 
@@ -143,14 +136,13 @@ router.post('/', requireAuth, messageChecks, validate, async (req, res) => {
       report = await Report.findOne({ user: req.user._id })
     }
 
-    const area = areas.find(item => item.id === check.areaId)
+    const area = await Area.findOne({ id: check.areaId })
     // apartments in the same area with the same bedrooms and bathrooms
-    const comparableCount = comparables.filter(
-      item =>
-        item.areaId === check.areaId &&
-        item.bedrooms === check.bedrooms &&
-        item.bathrooms === check.bathrooms
-    ).length
+    const comparableCount = await Comparable.countDocuments({
+      areaId: check.areaId,
+      bedrooms: check.bedrooms,
+      bathrooms: check.bathrooms,
+    })
 
     const message = draftMessage({
       check,
