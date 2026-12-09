@@ -20,16 +20,35 @@ export default function ComparableApartments() {
   const [check, setCheck] = useState(null)
   const [comparables, setComparables] = useState(null)
   const [openId, setOpenId] = useState(null)
+  // true when there is no apartment check to compare, e.g. a new renter
+  const [noCheck, setNoCheck] = useState(false)
 
   useEffect(() => {
     const loadCheck = checkId
       ? getApartmentCheck(checkId)
       : getLatestApartmentCheck()
     loadCheck.then(loadedCheck => {
+      // without a check there is nothing to look up, so stop before reading its fields
+      if (!loadedCheck) {
+        setNoCheck(true)
+        return
+      }
       setCheck(loadedCheck)
       getComparables(loadedCheck.id).then(setComparables)
     })
   }, [checkId])
+
+  if (noCheck) {
+    return (
+      <div>
+        <ScreenTitle
+          title="Similar apartments nearby"
+          subtitle="You haven't checked an apartment yet. Check one to see similar apartments around it."
+        />
+        <Button to="/check">Check an apartment</Button>
+      </div>
+    )
+  }
 
   if (!check || !comparables) {
     return <p className="text-sm text-muted">Loading similar apartments…</p>
@@ -46,6 +65,12 @@ export default function ComparableApartments() {
         title="Similar apartments nearby"
         subtitle={`${formatBedrooms(check.bedrooms)}, ${check.bathrooms} bath near ${streetOnly(check.address)}`}
       />
+      {/* an empty list would leave a blank page, so say why there is nothing to show */}
+      {comparables.length === 0 && (
+        <p className="mb-6 text-sm text-muted">
+          No similar apartments found nearby yet.
+        </p>
+      )}
       <ul className="space-y-3">
         {comparables.map(apartment => {
           const isOpen = openId === apartment.id
@@ -124,9 +149,11 @@ export default function ComparableApartments() {
           )
         })}
       </ul>
-      <p className="mb-6 mt-4 text-center text-xs font-semibold">
-        Based on {comparables.length} similar listings from public rent data
-      </p>
+      {comparables.length > 0 && (
+        <p className="mb-6 mt-4 text-center text-xs font-semibold">
+          Based on {comparables.length} similar listings from public rent data
+        </p>
+      )}
       <Button to="/check/result" variant="secondary">
         Back to price result
       </Button>
