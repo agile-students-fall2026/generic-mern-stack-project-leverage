@@ -80,9 +80,14 @@ export default function NegotiationMessage() {
 
   const { check, comparables, report } = data
   const proposed = Number(proposedRent)
-  const comparableAverage = Math.round(
-    comparables.reduce((sum, item) => sum + item.rent, 0) / comparables.length,
-  )
+  // the comparables' average rent, or null when there are none to average
+  let comparableAverage = null
+  if (comparables.length > 0) {
+    comparableAverage = Math.round(
+      comparables.reduce((sum, item) => sum + item.rent, 0) /
+        comparables.length,
+    )
+  }
 
   const message = editedMessage ?? (proposed > 0 ? suggestedMessage : '')
 
@@ -135,7 +140,11 @@ export default function NegotiationMessage() {
           </div>
           <div className="flex justify-between py-2.5">
             <dt className="text-sm text-muted">Their average rent</dt>
-            <dd className="font-semibold">{formatRent(comparableAverage)}</dd>
+            <dd className="font-semibold">
+              {comparableAverage === null
+                ? 'Not enough data'
+                : formatRent(comparableAverage)}
+            </dd>
           </div>
           <div className="flex justify-between py-2.5">
             <dt className="text-sm text-muted">Range nearby</dt>
