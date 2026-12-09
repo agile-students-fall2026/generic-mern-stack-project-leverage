@@ -1,9 +1,12 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
-import { getToken } from './helpers.js'
+import { addAreas, getToken } from './helpers.js'
 
 use(chaiHttp)
+
+// these tests use real areas like Astoria, so make sure they are in the test database
+before(addAreas)
 
 // a valid apartment in Astoria, each test changes only what it needs
 const astoriaApartment = {
