@@ -14,6 +14,11 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
 }
 
+// true when a login token is saved in this browser
+export function hasToken() {
+  return Boolean(localStorage.getItem(TOKEN_KEY))
+}
+
 // Calls the Express back-end. Pass { method: 'POST', body: {...} } to send data.
 export async function request(path, options = {}) {
   const settings = { method: options.method || 'GET', headers: {} }
@@ -30,6 +35,13 @@ export async function request(path, options = {}) {
 
   const response = await fetch(`${SERVER_HOSTNAME}${path}`, settings)
   const data = await response.json().catch(() => ({}))
+  // the saved token was rejected (it expired, or its account no longer exists):
+  // forget it and go to Log in. Our own 401s, like a wrong password, send an
+  // { error } message and are shown on the screen instead.
+  if (response.status === 401 && token && !data.error) {
+    clearToken()
+    window.location.assign('/login')
+  }
 
   if (!response.ok) {
     throw new Error(data.error || `Request to ${path} failed`)
