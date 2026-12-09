@@ -11,6 +11,7 @@ import NotificationSettings from '../models/NotificationSettings.js'
 import Outcome from '../models/Outcome.js'
 import Report from '../models/Report.js'
 import ShareLink from '../models/ShareLink.js'
+import LinkOpen from '../models/LinkOpen.js'
 
 const router = express.Router()
 
@@ -87,6 +88,8 @@ router.post(
         Outcome.deleteMany({ user }),
         Report.deleteMany({ user }),
         ShareLink.deleteMany({ user }),
+        // the times their links were opened, and the links they opened as a landlord
+        LinkOpen.deleteMany({ $or: [{ renter: user }, { landlord: user }] }),
       ])
 
       // then the account itself
