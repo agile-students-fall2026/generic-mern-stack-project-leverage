@@ -85,13 +85,13 @@ router.post(
       const saved = await Outcome.findOneAndUpdate(
         { user: req.user._id, checkId: req.params.checkId },
         { outcome, finalRent: finalRent ?? null, note: note ?? '' },
-        { upsert: true, new: true, runValidators: true }
+        { upsert: true, new: true, runValidators: true },
       )
       res.json(toJSON(saved))
     } catch (err) {
       res.status(500).json({ error: 'Could not save the outcome.' })
     }
-  }
+  },
 )
 
 export default router
