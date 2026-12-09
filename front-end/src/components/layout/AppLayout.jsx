@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { clearToken, logOut } from '../../data/api.js'
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router'
+import { clearToken, hasToken, logOut } from '../../data/api.js'
 
 const menuItems = {
   renter: [
@@ -86,6 +93,11 @@ export default function AppLayout({ role }) {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [menuOpen, closeMenu])
+
+  // only logged-in users can see the app's screens
+  if (!hasToken()) {
+    return <Navigate to="/login" replace />
+  }
 
   return (
     <>
