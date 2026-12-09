@@ -78,6 +78,20 @@ describe('shared reports route', function () {
     expect(open).to.not.be.null
   })
 
+  // the renter gets one notification, not one for every open in the same hour
+  it('GET /shared-reports/:linkId notifies the renter at most once an hour', async () => {
+    const res = await request
+      .execute(app)
+      .get('/notifications')
+      .set('Authorization', `JWT ${token}`)
+
+    const opened = res.body.filter(item => item.kind === 'reportOpened')
+    expect(opened).to.have.length(1)
+    expect(opened[0].message).to.equal(
+      'Test landlord opened your Reliability Report.',
+    )
+  })
+
   // a renter viewing their own link is not a landlord opening it
   it('GET /shared-reports/:linkId does not save the renter viewing their own link', async () => {
     const before = await LinkOpen.countDocuments({ linkId })
