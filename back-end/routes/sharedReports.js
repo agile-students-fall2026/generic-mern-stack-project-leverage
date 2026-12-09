@@ -2,6 +2,7 @@ import express from 'express'
 import ShareLink from '../models/ShareLink.js'
 import Report from '../models/Report.js'
 import LinkOpen from '../models/LinkOpen.js'
+import Notification from '../models/Notification.js'
 import optionalAuth from '../middleware/optionalAuth.js'
 
 const router = express.Router()
@@ -24,6 +25,20 @@ router.get('/:linkId', optionalAuth, async (req, res) => {
     if (link.active && !openedByRenter) {
       const landlord = req.user?.role === 'landlord' ? req.user._id : null
       await LinkOpen.create({ linkId: link.id, renter: link.user, landlord })
+
+      // tell the renter, at most once an hour per link, so reloading the page doesn't flood them
+      const anHourAgo = Date.now() - 60 * 60 * 1000
+      if (!link.lastOpenedAt || link.lastOpenedAt.getTime() < anHourAgo) {
+        await Notification.create({
+          id: `ntf-${crypto.randomUUID().slice(0, 8)}`,
+          user: link.user,
+          kind: 'reportOpened',
+          title: 'Your report was viewed',
+          message: `${link.sharedWith} opened your Reliability Report.`,
+          link: '/share-links',
+        })
+      }
+
       await ShareLink.updateOne({ _id: link._id }, { lastOpenedAt: new Date() })
     }
 
