@@ -8,15 +8,17 @@ const COMPARABLE_FIELDS =
 
 const router = express.Router()
 
-// apartments near a check, only the ones with the same bedrooms and bathrooms
+// apartments in the same area as a check, only the ones with the same bedrooms and bathrooms
 router.get('/:checkId', async (req, res) => {
   try {
     const check = await ApartmentCheck.findOne({ id: req.params.checkId })
     if (!check) {
       return res.status(404).json({ error: 'Apartment check not found.' })
     }
+    // match by area and size, not by check ID, so a new check gets comparables too
+    // (only the seeded checks have comparables saved with their own check ID)
     const result = await Comparable.find({
-      checkId: check.id,
+      areaId: check.areaId,
       bedrooms: check.bedrooms,
       bathrooms: check.bathrooms,
     })
