@@ -2,7 +2,9 @@ import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
 import { getToken } from './helpers.js'
+import mongoose from 'mongoose'
 import FollowedArea from '../models/FollowedArea.js'
+import LinkOpen from '../models/LinkOpen.js'
 
 use(chaiHttp)
 
@@ -124,14 +126,11 @@ describe('Profile routes', function () {
     })
 
     it('returns 401 without a token', async () => {
-      const res = await request
-        .execute(app)
-        .post('/profile')
-        .send({
-          name: 'Test User',
-          email: 'someone@example.com',
-          city: 'Boston',
-        })
+      const res = await request.execute(app).post('/profile').send({
+        name: 'Test User',
+        email: 'someone@example.com',
+        city: 'Boston',
+      })
 
       expect(res).to.have.status(401)
     })
@@ -154,6 +153,14 @@ describe('Profile routes', function () {
       // some data that belongs to this account
       await FollowedArea.create({ user: account.id, areaId: 'astoria' })
 
+      // one of their links opened by a landlord, and a link they opened as a landlord
+      await LinkOpen.create({ linkId: 'delete-test-1', renter: account.id })
+      await LinkOpen.create({
+        linkId: 'delete-test-2',
+        renter: new mongoose.Types.ObjectId(),
+        landlord: account.id,
+      })
+
       const res = await request
         .execute(app)
         .post('/profile/delete')
@@ -167,6 +174,12 @@ describe('Profile routes', function () {
       expect(await FollowedArea.countDocuments({ user: account.id })).to.equal(
         0,
       )
+
+      expect(
+        await LinkOpen.countDocuments({
+          $or: [{ renter: account.id }, { landlord: account.id }],
+        }),
+      ).to.equal(0)
 
       // they can't log in any more
       const login = await request
