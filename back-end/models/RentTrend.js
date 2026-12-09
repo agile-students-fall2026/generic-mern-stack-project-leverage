@@ -14,7 +14,7 @@ const rentTrendSchema = new Schema(
       },
     ],
   },
-  { timestamps: true }
+  { timestamps: true },
 )
 
 export default mongoose.model('RentTrend', rentTrendSchema)

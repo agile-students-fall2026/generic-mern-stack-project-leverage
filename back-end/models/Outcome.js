@@ -21,7 +21,7 @@ const outcomeSchema = new Schema(
     finalRent: { type: Number, default: null },
     note: { type: String, default: '' },
   },
-  { timestamps: true }
+  { timestamps: true },
 )
 
 // each renter has at most one outcome per apartment check
