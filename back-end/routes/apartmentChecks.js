@@ -1,17 +1,13 @@
 import express from 'express'
-import fs from 'fs'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
 import ApartmentCheck from '../models/ApartmentCheck.js'
-
-// load the areas, used to work out which area an address is in
-const areas = JSON.parse(
-  fs.readFileSync(new URL('../data/areas.json', import.meta.url)),
-)
+import Area from '../models/Area.js'
 
 // finds the area an address is in, by the area's name or one of its zip codes
-function findArea(address) {
+async function findArea(address) {
+  const areas = await Area.find()
   const text = address.toLowerCase()
   for (const area of areas) {
     if (text.includes(area.name.toLowerCase())) {
@@ -74,20 +70,20 @@ router.post(
   async (req, res) => {
     const { address, askingRent, bedrooms, bathrooms } = req.body
 
-    const area = findArea(address)
-    if (!area) {
-      return res.status(400).json({
-        error:
-          'We could not find that area. Add the neighborhood or ZIP code to the address.',
-      })
-    }
-
-    const localAverage = area.averageRent
-    // percent above (+) or below (-) the local average, to one decimal
-    const percentVsAverage =
-      Math.round(((askingRent - localAverage) / localAverage) * 1000) / 10
-
     try {
+      const area = await findArea(address)
+      if (!area) {
+        return res.status(400).json({
+          error:
+            'We could not find that area. Add the neighborhood or ZIP code to the address.',
+        })
+      }
+
+      const localAverage = area.averageRent
+      // percent above (+) or below (-) the local average, to one decimal
+      const percentVsAverage =
+        Math.round(((askingRent - localAverage) / localAverage) * 1000) / 10
+
       const check = await ApartmentCheck.create({
         id: `chk-${crypto.randomUUID().slice(0, 8)}`,
         user: req.user._id,
