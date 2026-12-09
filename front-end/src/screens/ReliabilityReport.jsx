@@ -45,7 +45,17 @@ export default function ReliabilityReport() {
     isBankConnected()
       .then(connected => {
         setBankConnected(connected)
-        if (connected) return getReport().then(setReport)
+        if (connected) {
+          return getReport().then(loaded => {
+            setReport(loaded)
+            // Switch off the sections the renter hid before, so a reload matches what's saved.
+            setHiddenSections(
+              buildSections(loaded)
+                .map(section => section.id)
+                .filter(id => !loaded.sections.includes(id)),
+            )
+          })
+        }
       })
       .catch(() => setBankConnected(false))
   }, [])
