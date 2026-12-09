@@ -1,15 +1,19 @@
 import express from 'express'
-import fs from 'fs'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
 import BankConnection from '../models/BankConnection.js'
 import Report from '../models/Report.js'
 
-// Mock report numbers for a newly connected bank. Real bank data is not part of this sprint.
-const startingReport = JSON.parse(
-  fs.readFileSync(new URL('../data/report.json', import.meta.url)),
-)
+// Mock payment history for a newly connected bank. It stands in for a real bank API,
+// which is not part of this project. The report made from it is saved in the database.
+const startingReport = {
+  monthsVerified: 26,
+  onTimePayments: 25,
+  totalPayments: 26,
+  incomeStability: 'Stable',
+  rentToIncomePercent: 31,
+}
 
 const router = express.Router()
 
