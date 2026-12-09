@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 import Button from '../components/ui/Button.jsx'
 import Card from '../components/ui/Card.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
-import { getArea, getLatestApartmentCheck } from '../data/api.js'
+import {
+  getApartmentCheck,
+  getArea,
+  getLatestApartmentCheck,
+} from '../data/api.js'
 import { formatRent } from '../data/format.js'
 
 // shows "Studio" for 0 bedrooms, otherwise "2 bd"
@@ -35,28 +39,65 @@ function getVerdict(percent) {
 
 export default function PriceResult() {
   const location = useLocation()
+  const [searchParams] = useSearchParams()
+  // an earlier check opened from the Negotiate list, like /check/result?check=chk-1
+  const checkId = searchParams.get('check')
   // the check just made on the Check apartment form, if the renter came from there
   const newCheck = location.state
   const [market, setMarket] = useState(newCheck)
   const [area, setArea] = useState(null)
+  const [noCheck, setNoCheck] = useState(false)
+  const [error, setError] = useState('')
 
   // load the result once when the screen opens
   useEffect(() => {
     if (newCheck) {
       getArea(newCheck.areaId).then(setArea)
-    } else {
-      // opened directly, so show the renter's last check
-      getLatestApartmentCheck().then(check => {
-        setMarket(check)
-        getArea(check.areaId).then(setArea)
-      })
+      return
     }
-  }, [newCheck])
+
+    // opened directly, so show the chosen check or the renter's last check
+    let loadCheck
+    if (checkId) {
+      loadCheck = getApartmentCheck(checkId)
+    } else {
+      loadCheck = getLatestApartmentCheck()
+    }
+
+    loadCheck
+      .then(check => {
+        if (!check) {
+          setNoCheck(true)
+        } else {
+          setMarket(check)
+          getArea(check.areaId).then(setArea)
+        }
+      })
+      .catch(() => {
+        setError('We could not load your price result. Please try again.')
+      })
+  }, [newCheck, checkId])
+
+  if (error) {
+    return <p className="text-sm text-negative">{error}</p>
+  }
+
+  if (noCheck) {
+    let message = "You haven't checked an apartment yet"
+    if (checkId) {
+      message = "We couldn't find that apartment check"
+    }
+    return (
+      <div>
+        <ScreenTitle title={message} />
+        <Button to="/check">Check an apartment</Button>
+      </div>
+    )
+  }
 
   if (!market) {
     return <p className="text-sm text-muted">Checking the price…</p>
   }
-
   const apartment = market
 
   const percent =
