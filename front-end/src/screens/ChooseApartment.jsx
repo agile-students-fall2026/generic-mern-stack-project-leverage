@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import Button from '../components/ui/Button.jsx'
 import Card from '../components/ui/Card.jsx'
 import PercentChange from '../components/ui/PercentChange.jsx'
@@ -64,6 +65,13 @@ export default function ChooseApartment() {
                     </div>
                   </div>
                 </Card>
+                {/* the card opens the message, so this link sits under it */}
+                <Link
+                  to={`/check/result?check=${check.id}`}
+                  className="mt-1 inline-block text-sm text-accent underline-offset-4 hover:underline"
+                >
+                  See price result
+                </Link>
               </li>
             ))}
           </ul>
