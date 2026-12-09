@@ -144,6 +144,25 @@ describe('Auth routes', function () {
       expect(res).to.have.status(401)
       expect(res.body.error).to.equal('Incorrect email or password.')
     })
+    it('rejects an email that is not valid', async () => {
+      const res = await request
+        .execute(app)
+        .post('/auth/login')
+        .send({ email: 'not-an-email', password: 'password123' })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal('Incorrect email or password.')
+    })
+
+    it('rejects a request with no password', async () => {
+      const res = await request
+        .execute(app)
+        .post('/auth/login')
+        .send({ email: 'someone@example.com' })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal('Incorrect email or password.')
+    })
   })
 
   describe('POST /auth/logout', () => {
