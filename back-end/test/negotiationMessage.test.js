@@ -1,7 +1,8 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
-import { getToken } from './helpers.js'
+import Comparable from '../models/Comparable.js'
+import { addAreas, getToken } from './helpers.js'
 
 use(chaiHttp)
 
@@ -13,6 +14,8 @@ describe('negotiation message route', function () {
   let token
   let checkId
   before(async () => {
+    // the apartment check needs the real areas in the test database to find Astoria
+    await addAreas()
     token = await getToken()
 
     const checkRes = await request
@@ -27,12 +30,29 @@ describe('negotiation message route', function () {
       })
     checkId = checkRes.body.id
 
+    // one comparable apartment for this check
+    await Comparable.create({
+      id: `cmp-${checkId}`,
+      checkId,
+      address: '28-40 33rd St',
+      areaId: 'astoria',
+      rent: 2425,
+      bedrooms: 2,
+      bathrooms: 1,
+      distanceMiles: 0.3,
+    })
+
     // connecting the demo bank creates the renter's Reliability Report
     await request
       .execute(app)
       .post('/bank-connection')
       .set('Authorization', `JWT ${token}`)
       .send({ connected: true })
+  })
+
+  // remove the comparable apartment this file added
+  after(async () => {
+    await Comparable.deleteMany({ checkId })
   })
 
   // With the report included, the message mentions on-time payments.
@@ -105,16 +125,64 @@ describe('negotiation message route', function () {
     expect(res.body.message).to.include('is the same as my current')
   })
 
-  // A rent at or below the local average gets the "looks fair" ending.
-  it('POST /negotiation-message says a low rent looks fair', async () => {
+  // A rent within 5% of the local average gets the "looks fair" ending.
+  it('POST /negotiation-message says a rent near the local average looks fair', async () => {
     const res = await request
       .execute(app)
       .post('/negotiation-message')
       .set('Authorization', `JWT ${token}`)
-      .send({ checkId, proposedRent: 2300 })
+      .send({ checkId, proposedRent: 2400 })
     expect(res).to.have.status(200)
     expect(res.body.message).to.include('below the local average')
     expect(res.body.message).to.include('looks fair')
+  })
+
+  // A rent far below the local average is not called fair.
+  it("POST /negotiation-message doesn't call a far-below-average rent fair", async () => {
+    const res = await request
+      .execute(app)
+      .post('/negotiation-message')
+      .set('Authorization', `JWT ${token}`)
+      .send({ checkId, proposedRent: 1 })
+    expect(res).to.have.status(200)
+    expect(res.body.message).to.not.include('looks fair')
+    expect(res.body.message).to.include('well below the local average')
+  })
+
+  // With exactly 1 comparable apartment, the wording is singular.
+  it('POST /negotiation-message says 1 comparable apartment, not apartments', async () => {
+    const res = await request
+      .execute(app)
+      .post('/negotiation-message')
+      .set('Authorization', `JWT ${token}`)
+      .send({ checkId, proposedRent: 2650 })
+    expect(res).to.have.status(200)
+    expect(res.body.message).to.include(
+      'I found 1 comparable 2-bedroom apartment nearby.',
+    )
+    expect(res.body.message).to.not.include('apartments nearby.')
+  })
+
+  // With no comparable apartments, the message only uses the local average range.
+  it('POST /negotiation-message leaves out comparables when there are none', async () => {
+    const newCheckRes = await request
+      .execute(app)
+      .post('/apartment-checks')
+      .set('Authorization', `JWT ${token}`)
+      .send({
+        address: '45-10 Broadway, Astoria',
+        askingRent: 2600,
+        bedrooms: 2,
+        bathrooms: 1,
+      })
+    const res = await request
+      .execute(app)
+      .post('/negotiation-message')
+      .set('Authorization', `JWT ${token}`)
+      .send({ checkId: newCheckRes.body.id, proposedRent: 2600 })
+    expect(res).to.have.status(200)
+    expect(res.body.message).to.not.include('comparable')
+    expect(res.body.message).to.include('the local average is $2,450')
   })
 
   // A missing proposed rent should return a 400.

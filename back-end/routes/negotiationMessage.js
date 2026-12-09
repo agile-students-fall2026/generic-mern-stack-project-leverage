@@ -12,6 +12,9 @@ function formatRent(amount) {
   return `$${amount.toLocaleString('en-US')}`
 }
 
+// a rent within this percent of the local average counts as fair
+const FAIR_RANGE_PERCENT = 5
+
 function roundToNearest25(amount) {
   return Math.round(amount / 25) * 25
 }
@@ -43,9 +46,14 @@ function draftMessage({
     ? `Thank you for sending the renewal terms for ${check.address}. Before I sign, I looked at what similar apartments nearby rent for.`
     : `Thank you for showing me ${check.address}. Before I apply, I looked at what similar apartments nearby rent for.`
 
-  const market = `${comparableCount} comparable ${
-    check.bedrooms
-  }-bedroom apartments in ${areaName} rent for between ${formatRent(
+  // mention the comparable apartments only when there are some, with the right singular or plural
+  let comparablesText = ''
+  if (comparableCount === 1) {
+    comparablesText = `I found 1 comparable ${check.bedrooms}-bedroom apartment nearby. `
+  } else if (comparableCount > 1) {
+    comparablesText = `I found ${comparableCount} comparable ${check.bedrooms}-bedroom apartments nearby. `
+  }
+  const market = `${comparablesText}Similar apartments in ${areaName} rent for between ${formatRent(
     check.rangeLow,
   )} and ${formatRent(check.rangeHigh)}, and the local average is ${formatRent(
     check.localAverage,
@@ -78,7 +86,7 @@ function draftMessage({
     )
   }
 
-  if (percent > 0) {
+  if (percent > FAIR_RANGE_PERCENT) {
     const target = roundToNearest25(
       Math.max(check.localAverage, isRenewal ? currentRent : 0),
     )
@@ -87,9 +95,13 @@ function draftMessage({
         target,
       )} a month? I'd be glad to sign at that rent.`,
     )
-  } else {
+  } else if (percent >= -FAIR_RANGE_PERCENT) {
     paragraphs.push(
       "The rent looks fair for the area, and I'd be glad to move forward.",
+    )
+  } else {
+    paragraphs.push(
+      "The rent is well below the local average, and I'd be glad to move forward.",
     )
   }
 
@@ -137,9 +149,9 @@ router.post('/', requireAuth, messageChecks, validate, async (req, res) => {
     }
 
     const area = await Area.findOne({ id: check.areaId })
-    // apartments in the same area with the same bedrooms and bathrooms
+    // the same comparable apartments the Negotiation message screen shows for this check
     const comparableCount = await Comparable.countDocuments({
-      areaId: check.areaId,
+      checkId: check.id,
       bedrooms: check.bedrooms,
       bathrooms: check.bathrooms,
     })
