@@ -89,7 +89,7 @@ export default function Profile() {
           onChange={updateField}
         />
         <TextField
-          label="City"
+          label="City (optional)"
           id="city"
           name="city"
           value={form.city}

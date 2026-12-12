@@ -36,7 +36,7 @@ router.post(
     .trim()
     .isEmail()
     .withMessage('Please enter a valid email address.'),
-  body('city').trim().notEmpty().withMessage('Please enter your city.'),
+    body('city').optional({ values: 'falsy' }).trim(),
   validate,
   async (req, res) => {
     const { name, city } = req.body
@@ -53,7 +53,7 @@ router.post(
 
       req.user.name = name
       req.user.email = email
-      req.user.city = city
+      req.user.city = city || ''
       await req.user.save()
 
       res.json(profileOf(req.user))
