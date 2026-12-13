@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router'
-import { clearToken, hasToken, logOut } from '../../data/api.js'
+import { clearToken, getMe, hasToken, logOut } from '../../data/api.js'
 
 const menuItems = {
   renter: [
@@ -67,6 +67,15 @@ export default function AppLayout({ role }) {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const location = useLocation()
   const navigate = useNavigate()
+  const [userRole, setUserRole] = useState(null)
+
+  useEffect(() => {
+    if (!hasToken()) return
+    getMe()
+      .then(user => setUserRole(user.role))
+      // if the check fails, show the screen; the back-end still refuses the wrong role
+      .catch(() => setUserRole(role))
+  }, [role])
 
   // show the back button everywhere except the home screen
   const isHome = location.pathname === homePaths[role]
@@ -97,6 +106,15 @@ export default function AppLayout({ role }) {
   // only logged-in users can see the app's screens
   if (!hasToken()) {
     return <Navigate to="/login" replace />
+  }
+    // wait until we know the user's role
+  if (!userRole) {
+    return null
+  }
+
+  // a landlord on renter screens, or a renter on landlord screens, goes to their own home
+  if (userRole !== role) {
+    return <Navigate to={homePaths[userRole]} replace />
   }
 
   return (

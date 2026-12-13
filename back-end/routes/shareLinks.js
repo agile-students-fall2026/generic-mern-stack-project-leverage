@@ -1,6 +1,7 @@
 import express from 'express'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
+import requireRenter from '../middleware/requireRenter.js'
 import validate from '../middleware/validate.js'
 import ShareLink from '../models/ShareLink.js'
 
@@ -22,6 +23,7 @@ router.get('/', requireAuth, async (req, res) => {
 router.post(
   '/',
   requireAuth,
+  requireRenter,
   body('id')
     .matches(/^[a-z0-9]{12}$/)
     .withMessage('The link ID is not valid.'),
@@ -63,6 +65,7 @@ router.post(
 router.post(
   '/:linkId',
   requireAuth,
+  requireRenter,
   body()
     .custom(
       changes =>

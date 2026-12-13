@@ -1,6 +1,7 @@
 import express from 'express'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
+import requireRenter from '../middleware/requireRenter.js'
 import validate from '../middleware/validate.js'
 import BankConnection from '../models/BankConnection.js'
 import Report from '../models/Report.js'
@@ -37,6 +38,7 @@ router.get('/', requireAuth, async (req, res) => {
 router.post(
   '/',
   requireAuth,
+  requireRenter,
   body('connected')
     .optional()
     .isBoolean({ strict: true })
