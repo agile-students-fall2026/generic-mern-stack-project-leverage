@@ -12,6 +12,8 @@ export default function SharePopup({ onClose }) {
   const navigate = useNavigate()
   const [linkName, setLinkName] = useState('')
   const [copyStatus, setCopyStatus] = useState('idle')
+  const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   // Make a new link when the popup opens.
   const [link] = useState(() => {
@@ -26,11 +28,23 @@ export default function SharePopup({ onClose }) {
   })
 
   // Save the named link, then copy its URL.
+    // Save the named link, then copy its URL.
   const copyLink = async () => {
-    const linkToSave = { ...link, sharedWith: linkName.trim() }
+    setSaveError('')
+    setCopyStatus('idle')
+
+    // Save the link once, so trying to copy again doesn't save it twice.
+    if (!saved) {
+      try {
+        await addShareLink({ ...link, sharedWith: linkName.trim() })
+        setSaved(true)
+      } catch (err) {
+        setSaveError(err.message || "Couldn't save your link. Try again.")
+        return
+      }
+    }
 
     try {
-      await addShareLink(linkToSave)
       await navigator.clipboard.writeText(link.url)
       setCopyStatus('copied')
     } catch {
@@ -44,9 +58,11 @@ export default function SharePopup({ onClose }) {
   }
 
   return (
+        // The dark background covers the whole screen, so nothing behind the popup can be clicked.
     <div
-      className="fixed inset-0 z-40 mx-auto flex w-full max-w-md flex-col justify-end bg-ink/60"
+      className="fixed inset-0 z-40 bg-ink/60"
       role="dialog"
+      aria-modal="true"
       aria-label="Share your report"
     >
       <div className="absolute inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md border-t border-line bg-white px-5 pt-6 pb-8 text-ink shadow-xl">
@@ -70,9 +86,19 @@ export default function SharePopup({ onClose }) {
           type="text"
           value={linkName}
           onChange={event => setLinkName(event.target.value)}
+          maxLength={60}
+          disabled={saved}
           placeholder="For example, Astoria application"
           className="mt-1 w-full border border-line bg-surface px-3 py-3 text-sm text-ink"
         />
+
+
+        {/* Say why Copy link is greyed out. */}
+        {!linkName.trim() && (
+          <p className="mt-1 text-sm text-muted">
+            Give this link a name first.
+          </p>
+        )}
 
         {/* Show the link so it can be copied manually too. */}
         <p className="mt-4 break-all border border-line bg-canvas px-3 py-3 font-mono text-sm select-all">
@@ -89,16 +115,24 @@ export default function SharePopup({ onClose }) {
           </p>
         )}
 
-        {/* Explain what to do if copying is unavailable. */}
-        {copyStatus === 'failed' && (
-          <p className="mt-3 text-sm text-negative" role="status">
-            Couldn&apos;t copy automatically. Select the link above and copy it.
+                {/* Show the server's message when the link couldn't be saved. */}
+        {saveError && (
+          <p className="mt-3 text-sm text-negative" role="alert">
+            {saveError}
           </p>
         )}
 
-        {/* Show the next action after the link is copied. */}
+        {/* The link was saved, but copying is unavailable. */}
+        {copyStatus === 'failed' && (
+          <p className="mt-3 text-sm text-negative" role="status">
+            Your link is saved, but it couldn&apos;t be copied automatically.
+            Select the link above and copy it.
+          </p>
+        )}
+
+                {/* Show the next action after the link is saved. */}
         <div className="mt-5 space-y-3">
-          {copyStatus === 'copied' ? (
+          {saved ? (
             <Button onClick={goToShareLinks}>See active share links</Button>
           ) : (
             <Button onClick={copyLink} disabled={!linkName.trim()}>
