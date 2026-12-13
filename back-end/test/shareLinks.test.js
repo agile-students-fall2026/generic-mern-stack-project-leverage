@@ -178,6 +178,20 @@ describe('share links routes', function () {
     expect(res.body.error).to.equal('The link name cannot be empty.')
   })
 
+    // A new name has the same 60-character limit as a new link.
+  it('POST /share-links/:linkId rejects a name longer than 60 characters', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/share-links/${savedLink.id}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ sharedWith: 'a'.repeat(61) })
+
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal(
+      'The link name must be 60 characters or fewer.',
+    )
+  })
+
   // Active must be true or false.
   it('POST /share-links/:linkId rejects an active value that is not true or false', async () => {
     const res = await request
