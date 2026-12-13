@@ -1,7 +1,7 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
-import { getToken } from './helpers.js'
+import { addAreas, getToken } from './helpers.js'
 
 use(chaiHttp)
 
@@ -9,17 +9,31 @@ describe('outcomes routes', function () {
   // the first database request can take a few seconds while the app connects
   this.timeout(10000)
 
-  // a new renter for these tests, so they don't depend on other data
+  // a new renter with their own apartment check, so the tests don't depend on other data
   let token
+  let checkId
   before(async () => {
+    // the apartment check needs the real areas in the test database to find Astoria
+    await addAreas()
     token = await getToken()
+    const checkRes = await request
+      .execute(app)
+      .post('/apartment-checks')
+      .set('Authorization', `JWT ${token}`)
+      .send({
+        address: '31-18 30th Ave, Apt 4B, Astoria',
+        askingRent: 2650,
+        bedrooms: 2,
+        bathrooms: 1,
+      })
+    checkId = checkRes.body.id
   })
 
   // A check with no saved outcome should return null.
   it('GET /outcomes/:checkId returns null when nothing is saved', async () => {
     const res = await request
       .execute(app)
-      .get('/outcomes/chk-3')
+      .get(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
     expect(res).to.have.status(200)
     expect(res.body).to.be.null
@@ -29,7 +43,7 @@ describe('outcomes routes', function () {
   it('POST /outcomes/:checkId saves the outcome', async () => {
     const res = await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', finalRent: 2500, note: 'Agreed' })
     expect(res).to.have.status(200)
@@ -43,7 +57,7 @@ describe('outcomes routes', function () {
   it('GET /outcomes/:checkId returns the saved outcome', async () => {
     const res = await request
       .execute(app)
-      .get('/outcomes/chk-3')
+      .get(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
     expect(res).to.have.status(200)
     expect(res.body.outcome).to.equal('rent-lowered')
@@ -54,12 +68,12 @@ describe('outcomes routes', function () {
   it('POST /outcomes/:checkId updates an outcome that already exists', async () => {
     await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'no-response' })
     const res = await request
       .execute(app)
-      .get('/outcomes/chk-3')
+      .get(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
     expect(res.body.outcome).to.equal('no-response')
     expect(res.body.finalRent).to.be.null
@@ -71,7 +85,7 @@ describe('outcomes routes', function () {
     const otherToken = await getToken()
     const res = await request
       .execute(app)
-      .get('/outcomes/chk-3')
+      .get(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${otherToken}`)
     expect(res).to.have.status(200)
     expect(res.body).to.be.null
@@ -81,7 +95,7 @@ describe('outcomes routes', function () {
   it('POST /outcomes/:checkId rejects an invalid outcome', async () => {
     const res = await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'banana' })
     expect(res).to.have.status(400)
@@ -92,7 +106,7 @@ describe('outcomes routes', function () {
   it('POST /outcomes/:checkId rejects a final rent that is not more than 0', async () => {
     const res = await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', finalRent: 0 })
     expect(res).to.have.status(400)
@@ -103,7 +117,7 @@ describe('outcomes routes', function () {
   it('POST /outcomes/:checkId rejects a note longer than 280 characters', async () => {
     const res = await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', note: 'a'.repeat(281) })
     expect(res).to.have.status(400)
@@ -114,22 +128,45 @@ describe('outcomes routes', function () {
   it('POST /outcomes/:checkId trims spaces around the note', async () => {
     const res = await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', finalRent: 2450, note: '  Agreed  ' })
     expect(res).to.have.status(200)
     expect(res.body.note).to.equal('Agreed')
   })
+
+  // An apartment check that doesn't exist should return a 404.
+  it('POST /outcomes/:checkId returns 404 for an unknown check', async () => {
+    const res = await request
+      .execute(app)
+      .post('/outcomes/chk-nope')
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'no-response' })
+    expect(res).to.have.status(404)
+    expect(res.body.error).to.equal('Apartment check not found.')
+  })
+
+  // Another renter can't save an outcome for this renter's apartment check.
+  it("POST /outcomes/:checkId returns 404 for another renter's check", async () => {
+    const otherToken = await getToken()
+    const res = await request
+      .execute(app)
+      .post(`/outcomes/${checkId}`)
+      .set('Authorization', `JWT ${otherToken}`)
+      .send({ outcome: 'no-response' })
+    expect(res).to.have.status(404)
+  })
+
   // Without a token, both routes should return a 401.
   it('GET /outcomes/:checkId without a token returns 401', async () => {
-    const res = await request.execute(app).get('/outcomes/chk-3')
+    const res = await request.execute(app).get(`/outcomes/${checkId}`)
     expect(res).to.have.status(401)
   })
 
   it('POST /outcomes/:checkId without a token returns 401', async () => {
     const res = await request
       .execute(app)
-      .post('/outcomes/chk-3')
+      .post(`/outcomes/${checkId}`)
       .send({ outcome: 'rent-lowered' })
     expect(res).to.have.status(401)
   })
