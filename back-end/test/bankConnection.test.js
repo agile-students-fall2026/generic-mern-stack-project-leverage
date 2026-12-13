@@ -76,6 +76,79 @@ describe('bank connection routes', function () {
     expect(getRes.body).to.deep.equal({ connected: false })
   })
 
+    // Disconnecting turns off every one of the renter's share links, so landlords can't keep seeing the report.
+  it('POST /bank-connection turns off share links when disconnecting', async () => {
+    const renterToken = await getToken()
+    await request
+      .execute(app)
+      .post('/bank-connection')
+      .set('Authorization', `JWT ${renterToken}`)
+
+    const linkId = crypto.randomUUID().replaceAll('-', '').slice(0, 12)
+    await request
+      .execute(app)
+      .post('/share-links')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({
+        id: linkId,
+        url: `http://localhost:5173/r/${linkId}`,
+        sharedWith: 'Test landlord',
+      })
+
+    await request
+      .execute(app)
+      .post('/bank-connection')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({ connected: false })
+
+    const linksRes = await request
+      .execute(app)
+      .get('/share-links')
+      .set('Authorization', `JWT ${renterToken}`)
+    expect(linksRes.body).to.have.lengthOf(1)
+    expect(linksRes.body[0].active).to.equal(false)
+
+    // A landlord opening the old link sees that it's off, with no report sections.
+    const sharedRes = await request
+      .execute(app)
+      .get(`/shared-reports/${linkId}`)
+    expect(sharedRes).to.have.status(200)
+    expect(sharedRes.body.linkActive).to.equal(false)
+    expect(sharedRes.body.sharedSections).to.deep.equal({})
+  })
+
+  // Connecting again doesn't turn old links back on; the renter does that on Active share links.
+  it('POST /bank-connection leaves share links off when connecting again', async () => {
+    const renterToken = await getToken()
+    const linkId = crypto.randomUUID().replaceAll('-', '').slice(0, 12)
+    await request
+      .execute(app)
+      .post('/share-links')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({
+        id: linkId,
+        url: `http://localhost:5173/r/${linkId}`,
+        sharedWith: 'Test landlord',
+      })
+
+    await request
+      .execute(app)
+      .post('/bank-connection')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({ connected: false })
+    await request
+      .execute(app)
+      .post('/bank-connection')
+      .set('Authorization', `JWT ${renterToken}`)
+
+    const linksRes = await request
+      .execute(app)
+      .get('/share-links')
+      .set('Authorization', `JWT ${renterToken}`)
+    expect(linksRes.body[0].active).to.equal(false)
+  })
+
+
   // Only true or false is accepted.
   it('POST /bank-connection rejects a connected value that is not true or false', async () => {
     const res = await request
