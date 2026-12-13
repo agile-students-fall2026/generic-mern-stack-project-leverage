@@ -286,6 +286,98 @@ describe('apartment check routes', () => {
           done()
         })
     })
+    it('rejects an asking rent under $100', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, askingRent: 99 })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(400)
+          expect(res.body.error).to.equal(
+            'Please enter an asking rent between $100 and $50,000.',
+          )
+          done()
+        })
+    })
+
+    it('rejects an asking rent over $50,000', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, askingRent: 50001 })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(400)
+          expect(res.body.error).to.equal(
+            'Please enter an asking rent between $100 and $50,000.',
+          )
+          done()
+        })
+    })
+
+    it('accepts the lowest asking rent ($100)', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, askingRent: 100 })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(200)
+          expect(res.body.askingRent).to.equal(100)
+          done()
+        })
+    })
+
+    it('accepts the highest asking rent ($50,000)', done => {
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, askingRent: 50000 })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(200)
+          expect(res.body.askingRent).to.equal(50000)
+          done()
+        })
+    })
+
+    it('rejects an address longer than 200 characters', done => {
+      // still has Astoria in it, so only the length is wrong
+      const longAddress = '45-10 Broadway, Astoria '.padEnd(201, 'x')
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, address: longAddress })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(400)
+          expect(res.body.error).to.equal(
+            'Please keep the address to 200 characters or fewer.',
+          )
+          done()
+        })
+    })
+
+    it('accepts an address of exactly 200 characters', done => {
+      const longestAddress = '45-10 Broadway, Astoria '.padEnd(200, 'x')
+      request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${token}`)
+        .send({ ...astoriaApartment, address: longestAddress })
+        .end((err, res) => {
+          expect(err).to.be.null
+          expect(res).to.have.status(200)
+          expect(res.body.address).to.equal(longestAddress)
+          done()
+        })
+    })
     it('accepts an asking rent sent as text', done => {
       request
         .execute(app)
