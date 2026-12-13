@@ -79,6 +79,7 @@ export default function Profile() {
           name="name"
           value={form.name}
           onChange={updateField}
+          maxLength={80}
         />
         <TextField
           label="Email"

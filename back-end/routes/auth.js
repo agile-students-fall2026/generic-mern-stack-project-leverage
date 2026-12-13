@@ -18,6 +18,12 @@ router.post(
   body('password')
     .isLength({ min: 8 })
     .withMessage('Your password must be at least 8 characters.'),
+  body('name')
+    .isLength({ max: 80 })
+    .withMessage('Your name can be at most 80 characters.'),
+  body('password')
+    .isLength({ max: 72 })
+    .withMessage('Your password can be at most 72 characters.'),
   body('role')
     .isIn(['renter', 'landlord'])
     .withMessage('Please choose renter or landlord.'),
@@ -136,6 +142,9 @@ router.post(
   body('password')
     .isLength({ min: 8 })
     .withMessage('Your password must be at least 8 characters.'),
+      body('password')
+    .isLength({ max: 72 })
+    .withMessage('Your password can be at most 72 characters.'),
   body('confirm')
     .custom((confirm, { req }) => confirm === req.body.password)
     .withMessage('The passwords do not match.'),

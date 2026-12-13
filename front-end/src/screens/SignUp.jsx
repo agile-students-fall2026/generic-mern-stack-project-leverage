@@ -45,6 +45,7 @@ export default function SignUp() {
           onChange={updateField}
           autoComplete="name"
           required
+          maxLength={80}
         />
         <TextField
           label="Email"
@@ -66,6 +67,7 @@ export default function SignUp() {
           autoComplete="new-password"
           required
           minLength={8}
+           maxLength={72}
         />
         {error && (
           <p className="text-sm text-negative" role="alert">
