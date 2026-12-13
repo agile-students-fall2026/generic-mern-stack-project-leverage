@@ -99,15 +99,21 @@ export default function ReliabilityReport() {
   const handleRefresh = async () => {
     setRefreshStatus('refreshing')
     try {
-      setReport(await refreshReport())
-      setRefreshStatus('idle')
+      const updatedReport = await refreshReport()
+      // the back-end adds a month only once a month, so the same count means nothing new
+      if (updatedReport.monthsVerified === report.monthsVerified) {
+        setRefreshStatus('upToDate')
+      } else {
+        setRefreshStatus('idle')
+      }
+      setReport(updatedReport)
     } catch {
       setRefreshStatus('failed')
     }
   }
 
   // Clear the saved connection and return to Connect Bank.
-    const handleDisconnect = async () => {
+  const handleDisconnect = async () => {
     setDisconnectError('')
     try {
       await clearBankConnection()
@@ -144,6 +150,11 @@ export default function ReliabilityReport() {
           {refreshStatus === 'refreshing' ? 'Refreshing…' : 'Refresh report'}
         </button>
       </div>
+      {refreshStatus === 'upToDate' && (
+        <p className="-mt-2 mb-4 text-sm text-muted" role="status">
+          Your report is already up to date.
+        </p>
+      )}
       {refreshStatus === 'failed' && (
         <p className="-mt-2 mb-4 text-sm text-negative" role="status">
           Couldn&apos;t refresh your report. Try again.
@@ -211,7 +222,7 @@ export default function ReliabilityReport() {
         <Button to="/share-links" variant="ghost">
           See active share links
         </Button>
-                {/* Ask before disconnecting, because it turns off every share link. */}
+        {/* Ask before disconnecting, because it turns off every share link. */}
         {confirmingDisconnect ? (
           <div className="space-y-3 border-t border-line pt-4">
             <p className="text-sm text-ink">
