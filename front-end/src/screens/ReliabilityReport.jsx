@@ -39,6 +39,8 @@ export default function ReliabilityReport() {
   const [refreshStatus, setRefreshStatus] = useState('idle')
   const navigate = useNavigate()
   const [bankConnected, setBankConnected] = useState(null)
+  const [confirmingDisconnect, setConfirmingDisconnect] = useState(false)
+  const [disconnectError, setDisconnectError] = useState('')
 
   // Load the report when the screen opens.
   useEffect(() => {
@@ -105,9 +107,20 @@ export default function ReliabilityReport() {
   }
 
   // Clear the saved connection and return to Connect Bank.
-  const handleDisconnect = async () => {
-    await clearBankConnection()
-    navigate('/connect-bank')
+    const handleDisconnect = async () => {
+    setDisconnectError('')
+    try {
+      await clearBankConnection()
+      navigate('/connect-bank')
+    } catch {
+      setDisconnectError("Couldn't disconnect your bank. Try again.")
+    }
+  }
+
+  // Close the confirmation without changing anything.
+  const cancelDisconnect = () => {
+    setConfirmingDisconnect(false)
+    setDisconnectError('')
   }
 
   return (
@@ -198,9 +211,32 @@ export default function ReliabilityReport() {
         <Button to="/share-links" variant="ghost">
           See active share links
         </Button>
-        <Button onClick={handleDisconnect} variant="secondary">
-          Disconnect bank
-        </Button>
+                {/* Ask before disconnecting, because it turns off every share link. */}
+        {confirmingDisconnect ? (
+          <div className="space-y-3 border-t border-line pt-4">
+            <p className="text-sm text-ink">
+              Disconnect your bank? Your share links will stop working.
+            </p>
+            {disconnectError && (
+              <p className="text-sm text-negative" role="alert">
+                {disconnectError}
+              </p>
+            )}
+            <Button onClick={handleDisconnect} variant="secondary">
+              Disconnect
+            </Button>
+            <Button onClick={cancelDisconnect} variant="ghost">
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button
+            onClick={() => setConfirmingDisconnect(true)}
+            variant="secondary"
+          >
+            Disconnect bank
+          </Button>
+        )}
       </div>
 
       {sharing && <SharePopup onClose={() => setSharing(false)} />}
