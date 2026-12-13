@@ -19,6 +19,20 @@ export default function SignUp() {
     event.preventDefault()
     setError('')
 
+    // check empty fields here, so the app shows its own red message instead of the browser's pop-up
+    if (!form.name.trim()) {
+      setError('Please enter your name.')
+      return
+    }
+    if (!form.email.trim()) {
+      setError('Please enter your email.')
+      return
+    }
+    if (!form.password) {
+      setError('Please enter a password.')
+      return
+    }
+
     try {
       const user = await signUp({ ...form, role })
       saveToken(user.token)
@@ -36,7 +50,8 @@ export default function SignUp() {
         subtitle="Check rents, build your Reliability Report and negotiate with evidence."
       />
       <RoleChoice role={role} onChange={setRole} />
-      <form onSubmit={handleSubmit} className="space-y-4">
+      {/* noValidate turns off the browser's pop-ups; the app and the back-end check the fields instead */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           label="Name"
           id="name"
@@ -67,7 +82,7 @@ export default function SignUp() {
           autoComplete="new-password"
           required
           minLength={8}
-           maxLength={72}
+          maxLength={72}
         />
         {error && (
           <p className="text-sm text-negative" role="alert">
