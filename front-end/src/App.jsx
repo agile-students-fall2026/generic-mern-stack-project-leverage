@@ -63,6 +63,8 @@ export default function App() {
           <Route index element={<LandlordHome />} />
           <Route path="reports" element={<ReceivedReports />} />
           <Route path="reports/:reportId" element={<LandlordReportView />} />
+          {/* landlords get their own Profile under /landlord, since /profile is a renter screen */}
+          <Route path="profile" element={<Profile />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

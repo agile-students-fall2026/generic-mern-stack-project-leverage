@@ -25,6 +25,7 @@ const menuItems = {
   landlord: [
     { label: 'Home', to: '/landlord' },
     { label: 'Received reports', to: '/landlord/reports' },
+    { label: 'Profile', to: '/landlord/profile' },
   ],
 }
 
@@ -107,7 +108,7 @@ export default function AppLayout({ role }) {
   if (!hasToken()) {
     return <Navigate to="/login" replace />
   }
-    // wait until we know the user's role
+  // wait until we know the user's role
   if (!userRole) {
     return null
   }
