@@ -32,6 +32,9 @@ router.post(
   '/',
   requireAuth,
   body('name').trim().notEmpty().withMessage('Please enter your name.'),
+  body('name')
+    .isLength({ max: 80 })
+    .withMessage('Your name can be at most 80 characters.'),
   body('email')
     .trim()
     .isEmail()
