@@ -21,6 +21,7 @@ const menuItems = {
     { label: 'Profile', to: '/profile' },
     { label: 'Active share links', to: '/share-links' },
     { label: 'Explore areas', to: '/explore' },
+    { label: 'Compare areas', to: '/compare' },
   ],
   landlord: [
     { label: 'Home', to: '/landlord' },
@@ -107,7 +108,7 @@ export default function AppLayout({ role }) {
   if (!hasToken()) {
     return <Navigate to="/login" replace />
   }
-    // wait until we know the user's role
+  // wait until we know the user's role
   if (!userRole) {
     return null
   }
