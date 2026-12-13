@@ -4,6 +4,7 @@ import requireAuth from '../middleware/auth.js'
 import validate from '../middleware/validate.js'
 import BankConnection from '../models/BankConnection.js'
 import Report from '../models/Report.js'
+import ShareLink from '../models/ShareLink.js'
 
 // Mock payment history for a newly connected bank. It stands in for a real bank API,
 // which is not part of this project. The report made from it is saved in the database.
@@ -52,6 +53,11 @@ router.post(
         { connected, bankName: connected ? 'Chase' : null },
         { upsert: true },
       )
+
+            // Turn off every share link when the renter disconnects, so landlords can't keep seeing the report.
+      if (!connected) {
+        await ShareLink.updateMany({ user: req.user._id }, { active: false })
+      }
 
       // The first time a renter connects, create their report so the Reliability Report screen has data.
       if (connected) {
