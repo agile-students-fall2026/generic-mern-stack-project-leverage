@@ -38,10 +38,13 @@ export default function RecordOutcome() {
 
   if (check === null) {
     return (
-      <ScreenTitle
-        title="Apartment not found"
-        subtitle="Go back to Negotiate and choose an apartment."
-      />
+      <div>
+        <ScreenTitle
+          title="Apartment not found"
+          subtitle="Choose an apartment from your list to continue."
+        />
+        <Button to="/negotiate">Go back to Negotiate</Button>
+      </div>
     )
   }
 
