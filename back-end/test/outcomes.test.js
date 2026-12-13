@@ -115,6 +115,57 @@ describe('outcomes routes', function () {
     )
   })
 
+  // A final rent above $50,000 should return a 400.
+  it('POST /outcomes/:checkId rejects a final rent above $50,000', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/outcomes/${checkId}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'rent-lowered', finalRent: 50001 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal(
+      'The final rent must be between $100 and $50,000.',
+    )
+  })
+
+  // "Rent lowered" with a final rent higher than the asking rent ($2,650) should return a 400.
+  it('POST /outcomes/:checkId rejects a Rent lowered rent above the asking rent', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/outcomes/${checkId}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'rent-lowered', finalRent: 2800 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal(
+      'The final rent must be lower than the asking rent of $2,650.',
+    )
+  })
+
+  // "Increase reduced" with a final rent equal to the asking rent should return a 400.
+  it('POST /outcomes/:checkId rejects an Increase reduced rent equal to the asking rent', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/outcomes/${checkId}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'increase-reduced', finalRent: 2650 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal(
+      'The final rent must be lower than the asking rent of $2,650.',
+    )
+  })
+
+  // "No response yet" has no final rent, so a final rent sent with it isn't saved.
+  it('POST /outcomes/:checkId saves no final rent for No response yet', async () => {
+    const res = await request
+      .execute(app)
+      .post(`/outcomes/${checkId}`)
+      .set('Authorization', `JWT ${token}`)
+      .send({ outcome: 'no-response', finalRent: 2400 })
+    expect(res).to.have.status(200)
+    expect(res.body.outcome).to.equal('no-response')
+    expect(res.body.finalRent).to.be.null
+  })
+
   // A note longer than 280 characters should return a 400.
   it('POST /outcomes/:checkId rejects a note longer than 280 characters', async () => {
     const res = await request
