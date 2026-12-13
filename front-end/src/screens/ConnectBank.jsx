@@ -27,16 +27,19 @@ const connectDelayMs = 1200
 export default function ConnectBank() {
   const navigate = useNavigate()
   const [isConnecting, setIsConnecting] = useState(false)
+    const [error, setError] = useState('')
 
   // Sprint 1 simulates the connection; a real bank connection comes later.
   const handleConnect = () => {
     setIsConnecting(true)
+    setError('')
     setTimeout(async () => {
       try {
         await saveBankConnection()
         navigate('/report')
       } catch (error) {
         console.error('Bank connection failed:', error)
+        setError("Couldn't connect your bank. Try again.")
         setIsConnecting(false)
       }
     }, connectDelayMs)
@@ -85,6 +88,13 @@ export default function ConnectBank() {
           Reliability Report.
         </p>
       </details>
+
+            {/* Say so when connecting fails, instead of only resetting the button. */}
+      {error && (
+        <p className="mb-3 text-sm text-negative" role="alert">
+          {error}
+        </p>
+      )}
 
       <Button onClick={handleConnect} disabled={isConnecting}>
         {isConnecting ? 'Connecting…' : 'Connect bank account'}
