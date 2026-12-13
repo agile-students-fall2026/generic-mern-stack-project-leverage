@@ -21,6 +21,7 @@ const menuItems = {
     { label: 'Profile', to: '/profile' },
     { label: 'Active share links', to: '/share-links' },
     { label: 'Explore areas', to: '/explore' },
+    { label: 'Compare areas', to: '/compare' },
   ],
   landlord: [
     { label: 'Home', to: '/landlord' },
