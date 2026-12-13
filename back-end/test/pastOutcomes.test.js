@@ -75,6 +75,7 @@ describe('past negotiations route', function () {
     expect(res.body[1].outcome).to.equal('rent-lowered')
     expect(res.body[1].finalRent).to.equal(2400)
     expect(res.body[1].address).to.equal('31-18 30th Ave, Apt 4B, Astoria')
+    expect(res.body[1].askingRent).to.equal(2650)
   })
 
   // Another renter should not see these outcomes.
