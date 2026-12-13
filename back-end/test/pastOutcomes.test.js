@@ -1,7 +1,7 @@
 import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
-import { getToken } from './helpers.js'
+import { addAreas, getToken } from './helpers.js'
 
 use(chaiHttp)
 
@@ -9,10 +9,36 @@ describe('past negotiations route', function () {
   // the first database request can take a few seconds while the app connects
   this.timeout(10000)
 
-  // a new renter for these tests, so they don't depend on other data
+  // a new renter with two apartment checks of their own, so the tests don't depend on other data
   let token
+  let firstCheckId
+  let secondCheckId
   before(async () => {
+    // the apartment checks need the real areas in the test database to find Astoria
+    await addAreas()
     token = await getToken()
+    const firstRes = await request
+      .execute(app)
+      .post('/apartment-checks')
+      .set('Authorization', `JWT ${token}`)
+      .send({
+        address: '31-18 30th Ave, Apt 4B, Astoria',
+        askingRent: 2650,
+        bedrooms: 2,
+        bathrooms: 1,
+      })
+    firstCheckId = firstRes.body.id
+    const secondRes = await request
+      .execute(app)
+      .post('/apartment-checks')
+      .set('Authorization', `JWT ${token}`)
+      .send({
+        address: '45-10 Broadway, Astoria',
+        askingRent: 2600,
+        bedrooms: 2,
+        bathrooms: 1,
+      })
+    secondCheckId = secondRes.body.id
   })
 
   // A new renter has no past negotiations yet.
@@ -29,12 +55,12 @@ describe('past negotiations route', function () {
   it('GET /outcomes lists saved outcomes, newest first', async () => {
     await request
       .execute(app)
-      .post('/outcomes/chk-1')
+      .post(`/outcomes/${firstCheckId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', finalRent: 2400 })
     await request
       .execute(app)
-      .post('/outcomes/chk-2')
+      .post(`/outcomes/${secondCheckId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'no-response' })
 
@@ -44,10 +70,11 @@ describe('past negotiations route', function () {
       .set('Authorization', `JWT ${token}`)
     expect(res).to.have.status(200)
     expect(res.body).to.have.length(2)
-    expect(res.body[0].checkId).to.equal('chk-2')
-    expect(res.body[1].checkId).to.equal('chk-1')
+    expect(res.body[0].checkId).to.equal(secondCheckId)
+    expect(res.body[1].checkId).to.equal(firstCheckId)
     expect(res.body[1].outcome).to.equal('rent-lowered')
     expect(res.body[1].finalRent).to.equal(2400)
+    expect(res.body[1].address).to.equal('31-18 30th Ave, Apt 4B, Astoria')
   })
 
   // Another renter should not see these outcomes.

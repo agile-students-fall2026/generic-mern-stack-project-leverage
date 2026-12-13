@@ -81,6 +81,15 @@ router.post(
     const { outcome, finalRent, note } = req.body
 
     try {
+      // only save an outcome for one of the renter's own apartment checks
+      const check = await ApartmentCheck.findOne({
+        id: req.params.checkId,
+        user: req.user._id,
+      })
+      if (!check) {
+        return res.status(404).json({ error: 'Apartment check not found.' })
+      }
+
       // a second save for the same apartment updates the first one instead of adding another
       const saved = await Outcome.findOneAndUpdate(
         { user: req.user._id, checkId: req.params.checkId },
