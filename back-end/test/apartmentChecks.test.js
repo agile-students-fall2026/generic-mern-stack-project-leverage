@@ -175,6 +175,18 @@ describe('apartment check routes', () => {
         })
     })
 
+    it('returns 403 when a landlord tries to save a check', async () => {
+      const landlordToken = await getToken('landlord')
+      const res = await request
+        .execute(app)
+        .post('/apartment-checks')
+        .set('Authorization', `JWT ${landlordToken}`)
+        .send(astoriaApartment)
+
+      expect(res).to.have.status(403)
+      expect(res.body.error).to.equal('Only renters can do this.')
+    })
+
     it('rejects an address with no area name or zip code', done => {
       request
         .execute(app)
