@@ -49,7 +49,9 @@ function OptionPicker({ label, options, value, onChange }) {
     </fieldset>
   )
 }
-
+// the same rent limits the back-end checks
+const minRent = 100
+const maxRent = 50000
 export default function CheckApartment() {
   const navigate = useNavigate()
   const [address, setAddress] = useState('')
@@ -58,9 +60,18 @@ export default function CheckApartment() {
   const [bathrooms, setBathrooms] = useState(1)
   const [error, setError] = useState('')
 
-  // the button only works once both fields are filled in
+  // say why the rent won't work, but only once something is typed
+  const rent = Number(askingRent)
+  let rentHint = ''
+  if (askingRent !== '') {
+    if (rent < minRent || rent > maxRent) {
+      rentHint = 'Enter a rent between $100 and $50,000.'
+    }
+  }
+
+  // the button only works once both fields are filled in correctly
   let canSubmit = false
-  if (address.trim() !== '' && Number(askingRent) > 0) {
+  if (address.trim() !== '' && askingRent !== '' && rentHint === '') {
     canSubmit = true
   }
 
@@ -97,17 +108,20 @@ export default function CheckApartment() {
           onChange={event => setAddress(event.target.value)}
           placeholder="e.g. 31-18 30th Ave, Astoria"
           autoComplete="street-address"
+          maxLength={200}
         />
         <TextField
           label="Asking rent per month ($)"
           id="askingRent"
           type="number"
           inputMode="numeric"
-          min="1"
+          min={minRent}
+          max={maxRent}
           value={askingRent}
           onChange={event => setAskingRent(event.target.value)}
           placeholder="e.g. 2650"
         />
+        {rentHint && <p className="text-sm text-negative">{rentHint}</p>}
         <OptionPicker
           label="Bedrooms"
           options={bedroomOptions}
