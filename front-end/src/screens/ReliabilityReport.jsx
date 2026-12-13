@@ -41,6 +41,7 @@ export default function ReliabilityReport() {
   const [bankConnected, setBankConnected] = useState(null)
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false)
   const [disconnectError, setDisconnectError] = useState('')
+  const [sectionsError, setSectionsError] = useState('')
 
   // Load the report when the screen opens.
   useEffect(() => {
@@ -80,19 +81,27 @@ export default function ReliabilityReport() {
     section => !hiddenSections.includes(section.id),
   )
 
-  // Update the preview when a switch changes.
-  const setSectionShown = (sectionId, shown) => {
+    // Update the preview when a switch changes, and undo it if saving fails.
+  const setSectionShown = async (sectionId, shown) => {
+    const previousHiddenSections = hiddenSections
     const nextHiddenSections = shown
       ? hiddenSections.filter(id => id !== sectionId)
       : [...hiddenSections, sectionId]
 
     setHiddenSections(nextHiddenSections)
+    setSectionsError('')
 
     const selectedSections = sections
       .filter(section => !nextHiddenSections.includes(section.id))
       .map(section => section.id)
 
-    saveReportSections(selectedSections)
+    try {
+      await saveReportSections(selectedSections)
+    } catch {
+      // Put the switch back, so the screen matches what landlords will see.
+      setHiddenSections(previousHiddenSections)
+      setSectionsError("Couldn't save your choice. Try again.")
+    }
   }
 
   // Add the latest payments to the report and show the new verified date.
@@ -209,6 +218,11 @@ export default function ReliabilityReport() {
             )
           })}
         </ul>
+                {sectionsError && (
+          <p className="mt-2 text-sm text-negative" role="alert">
+            {sectionsError}
+          </p>
+        )}
       </div>
 
       {/* Keep sharing disabled when every section is hidden. */}
