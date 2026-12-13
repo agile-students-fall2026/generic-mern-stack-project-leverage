@@ -7,6 +7,8 @@ import ApartmentCheck from '../models/ApartmentCheck.js'
 
 const router = express.Router()
 
+// the outcomes that ask for a final rent, the same as the Record outcome screen
+const FINAL_RENT_OUTCOMES = ['rent-lowered', 'increase-reduced']
 // only the fields the Record outcome screen uses
 const toJSON = saved => ({
   outcome: saved.outcome,
@@ -59,8 +61,8 @@ const outcomeChecks = [
   body('outcome').isIn(OUTCOME_VALUES).withMessage('Please choose an outcome.'),
   body('finalRent')
     .optional({ values: 'null' })
-    .isFloat({ gt: 0 })
-    .withMessage('The final rent must be more than $0.')
+    .isFloat({ min: 100, max: 50000 })
+    .withMessage('The final rent must be between $100 and $50,000.')
     .toFloat(),
   body('note')
     .optional()
@@ -90,10 +92,24 @@ router.post(
         return res.status(404).json({ error: 'Apartment check not found.' })
       }
 
+      // only Rent lowered and Increase reduced have a final rent, and it must be below the asking rent
+      const hasFinalRent = FINAL_RENT_OUTCOMES.includes(outcome)
+      if (hasFinalRent && finalRent != null && finalRent >= check.askingRent) {
+        return res.status(400).json({
+          error: `The final rent must be lower than the asking rent of $${check.askingRent.toLocaleString(
+            'en-US',
+          )}.`,
+        })
+      }
+
       // a second save for the same apartment updates the first one instead of adding another
       const saved = await Outcome.findOneAndUpdate(
         { user: req.user._id, checkId: req.params.checkId },
-        { outcome, finalRent: finalRent ?? null, note: note ?? '' },
+        {
+          outcome,
+          finalRent: hasFinalRent ? (finalRent ?? null) : null,
+          note: note ?? '',
+        },
         { upsert: true, new: true, runValidators: true },
       )
       res.json(toJSON(saved))
