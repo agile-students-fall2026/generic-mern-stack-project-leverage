@@ -102,15 +102,17 @@ describe('outcomes routes', function () {
     expect(res.body.error).to.equal('Please choose an outcome.')
   })
 
-  // A final rent of 0 or less should return a 400.
-  it('POST /outcomes/:checkId rejects a final rent that is not more than 0', async () => {
+  // A final rent below $100 should return a 400.
+  it('POST /outcomes/:checkId rejects a final rent below $100', async () => {
     const res = await request
       .execute(app)
       .post(`/outcomes/${checkId}`)
       .set('Authorization', `JWT ${token}`)
       .send({ outcome: 'rent-lowered', finalRent: 0 })
     expect(res).to.have.status(400)
-    expect(res.body.error).to.equal('The final rent must be more than $0.')
+    expect(res.body.error).to.equal(
+      'The final rent must be between $100 and $50,000.',
+    )
   })
 
   // A note longer than 280 characters should return a 400.

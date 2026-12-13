@@ -160,11 +160,13 @@ export default function RecordOutcome() {
         )}
 
         <Button type="submit" disabled={!outcome || unchanged}>
-          {justSaved
-            ? 'Saved'
-            : savedOutcome
-              ? 'Update outcome'
-              : 'Save outcome'}
+          {!outcome
+            ? 'Choose what happened'
+            : justSaved
+              ? 'Saved'
+              : savedOutcome
+                ? 'Update outcome'
+                : 'Save outcome'}
         </Button>
       </form>
     </div>
