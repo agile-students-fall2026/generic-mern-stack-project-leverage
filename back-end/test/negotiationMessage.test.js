@@ -221,6 +221,17 @@ describe('negotiation message route', function () {
     expect(res.body.error).to.equal('Please enter the proposed rent.')
   })
 
+  // A negative proposed rent should say it must be more than 0.
+  it('POST /negotiation-message rejects a negative proposed rent', async () => {
+    const res = await request
+      .execute(app)
+      .post('/negotiation-message')
+      .set('Authorization', `JWT ${token}`)
+      .send({ checkId, proposedRent: -5 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('The proposed rent must be more than 0.')
+  })
+
   // A current rent of 0 or less should return a 400.
   it('POST /negotiation-message rejects a current rent that is not more than 0', async () => {
     const res = await request
