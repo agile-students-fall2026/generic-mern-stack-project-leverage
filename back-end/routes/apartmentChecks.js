@@ -1,6 +1,7 @@
 import express from 'express'
 import { body } from 'express-validator'
 import requireAuth from '../middleware/auth.js'
+import requireRenter from '../middleware/requireRenter.js'
 import validate from '../middleware/validate.js'
 import ApartmentCheck from '../models/ApartmentCheck.js'
 import Area from '../models/Area.js'
@@ -61,6 +62,7 @@ const roomsMessage = 'Please choose the number of bedrooms and bathrooms.'
 router.post(
   '/',
   requireAuth,
+  requireRenter,
   body('address').trim().notEmpty().withMessage(rentMessage),
   body('askingRent').isFloat({ gt: 0 }).withMessage(rentMessage).toFloat(),
   // bedrooms 0 (studio) to 4 (4+), bathrooms 1 to 3 (3+), the same choices as the form

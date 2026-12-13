@@ -180,7 +180,9 @@ export function saveNotificationSettings(settings) {
 export function getProfile() {
   return request('/profile')
 }
-
+export function getMe() {
+  return request('/auth/me')
+}
 export function getReceivedReports() {
   return request('/landlord/reports')
 }
