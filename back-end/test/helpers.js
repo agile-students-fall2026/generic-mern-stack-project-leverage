@@ -23,6 +23,11 @@ export async function getToken(role = 'renter') {
 
 // adds the real NYC areas to the test database, if they aren't there already
 export async function addAreas() {
+  // used as before(addAreas) it often runs first, while the app is still connecting to the
+  // database, so give it longer than mocha's 2 seconds (this is mocha's hook, if there is one)
+  if (this && this.timeout) {
+    this.timeout(10000)
+  }
   for (const area of areas) {
     await Area.updateOne({ id: area.id }, area, { upsert: true })
   }
