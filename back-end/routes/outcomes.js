@@ -24,7 +24,7 @@ router.get('/', requireAuth, async (req, res) => {
       updatedAt: -1,
     })
 
-    // the renter's apartment checks these outcomes are for, to show each address
+    // the renter's apartment checks these outcomes are for, to show each address and asking rent
     const checks = await ApartmentCheck.find({
       user: req.user._id,
       id: { $in: outcomes.map(saved => saved.checkId) },
@@ -35,6 +35,7 @@ router.get('/', requireAuth, async (req, res) => {
       return {
         checkId: saved.checkId,
         address: check ? check.address : null,
+        askingRent: check ? check.askingRent : null,
         ...toJSON(saved),
       }
     })
