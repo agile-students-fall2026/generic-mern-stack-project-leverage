@@ -197,6 +197,15 @@ Inside `back-end/`:
 
 The tests use the same `back-end/.env`, but run against a separate `leverage-test` database, so they never change the app's data or the demo data. Each test creates the users and data it needs, so the tests don't depend on `npm run seed`.
 
+### Continuous integration
+
+Every push and pull request runs the GitHub Actions workflow in `.github/workflows/tests.yml`, which has two jobs:
+
+- **back-end**: starts a throwaway MongoDB database, makes a test `.env` with a random JWT secret, then runs `npm run coverage` (the unit tests and the coverage report)
+- **front-end**: runs `npm run lint` and `npm run build`
+
+No real credentials are used, so the workflow never touches the Atlas database. To see the results, open the **Actions** tab on GitHub, or look at the checks at the bottom of a pull request. The badge at the top of this README shows whether the latest run passed.
+
 ### Other commands
 
 Inside `front-end/`:
