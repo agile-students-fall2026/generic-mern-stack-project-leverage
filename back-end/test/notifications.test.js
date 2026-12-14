@@ -22,7 +22,7 @@ function makeNotification(userId, kind, createdAt) {
 // these tests run in order, because marking as read changes the saved notifications
 describe('notification routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a new user with two notifications, so the tests never depend on the seed
   let token
@@ -36,10 +36,10 @@ describe('notification routes', function () {
       .set('Authorization', `JWT ${token}`)
 
     rentNotification = await Notification.create(
-      makeNotification(meRes.body.id, 'rentChanges', '2026-10-31T14:20:00Z'),
+      makeNotification(meRes.body.id, 'rentChanges', '2026-10-31T14:20:00Z')
     )
     reportNotification = await Notification.create(
-      makeNotification(meRes.body.id, 'reportOpened', '2026-10-30T18:05:00Z'),
+      makeNotification(meRes.body.id, 'reportOpened', '2026-10-30T18:05:00Z')
     )
   })
 

@@ -9,7 +9,7 @@ use(chaiHttp)
 // and Profile in the landlord menu at /landlord/profile
 describe('routes behind the menu fixes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // Compare areas uses real areas like Astoria, so make sure they are in the test database
   // (inside the describe, so it gets the longer timeout while the database connects)

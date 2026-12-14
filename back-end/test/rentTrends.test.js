@@ -7,7 +7,7 @@ use(chaiHttp)
 
 describe('rent trends route', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a test area of our own, so the test doesn't depend on the seed data
   const areaId = `test-area-${Date.now()}`

@@ -25,7 +25,7 @@ function breakDatabase(model, method) {
 
 describe('area routes when the database fails', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   let token
   before(async () => {

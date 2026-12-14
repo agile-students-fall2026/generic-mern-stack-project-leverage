@@ -27,7 +27,7 @@ const updateReport = async (token, changes) => {
 
 describe('report routes', function () {
   // The first database request can take a few seconds while the app connects.
-  this.timeout(10000)
+  this.timeout(20000)
 
   let token
   before(async () => {
@@ -137,7 +137,7 @@ describe('report routes', function () {
 
 describe('report refresh route', function () {
   // The first database request can take a few seconds while the app connects.
-  this.timeout(10000)
+  this.timeout(20000)
 
   const today = new Date().toISOString().slice(0, 10)
 
@@ -193,7 +193,7 @@ describe('report refresh route', function () {
 
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'Connect your bank before refreshing your report.',
+      'Connect your bank before refreshing your report.'
     )
   })
 

@@ -38,7 +38,7 @@ const openLink = (linkId, landlordToken) =>
 
 describe('landlord reports route', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   let landlordToken
   let firstLinkId

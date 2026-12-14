@@ -37,7 +37,7 @@ function testAreaIds(areas) {
 
 describe('areas routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // the first test area has a rent trend, the second one doesn't
   const testPoints = [

@@ -11,7 +11,7 @@ const newLinkId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 12)
 
 describe('shared reports route', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   let token
   let linkId
@@ -88,7 +88,7 @@ describe('shared reports route', function () {
     const opened = res.body.filter(item => item.kind === 'reportOpened')
     expect(opened).to.have.length(1)
     expect(opened[0].message).to.equal(
-      'Test landlord opened your Reliability Report.',
+      'Test landlord opened your Reliability Report.'
     )
   })
 

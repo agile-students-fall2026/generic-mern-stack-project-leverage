@@ -30,14 +30,14 @@ const giveResetToken = async (email, minutesLeft = 60) => {
     {
       resetTokenHash: User.hashResetToken(token),
       resetTokenExpires: new Date(Date.now() + minutesLeft * 60 * 1000),
-    },
+    }
   )
   return token
 }
 
 describe('Auth routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   describe('POST /auth/signup', () => {
     it('saves a new user and returns a token without the password', async () => {
@@ -69,7 +69,7 @@ describe('Auth routes', function () {
       expect(res).to.have.status(400)
       expect(res).to.be.json
       expect(res.body.error).to.equal(
-        'An account with this email already exists.',
+        'An account with this email already exists.'
       )
     })
 
@@ -78,7 +78,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'Your password must be at least 8 characters.',
+        'Your password must be at least 8 characters.'
       )
     })
 
@@ -106,7 +106,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'Your password can be at most 72 characters.',
+        'Your password can be at most 72 characters.'
       )
     })
 
@@ -132,7 +132,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'Please fill in your name, email and password.',
+        'Please fill in your name, email and password.'
       )
     })
   })
@@ -232,7 +232,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(200)
       expect(res.body.status).to.equal(
-        'If an account exists for this email, a reset link has been sent.',
+        'If an account exists for this email, a reset link has been sent.'
       )
       const user = await User.findOne({ email: account.email })
       expect(user.resetTokenHash).to.be.a('string')
@@ -247,7 +247,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(200)
       expect(res.body.status).to.equal(
-        'If an account exists for this email, a reset link has been sent.',
+        'If an account exists for this email, a reset link has been sent.'
       )
     })
 
@@ -321,7 +321,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'This reset link is not valid or has expired. Please request a new one.',
+        'This reset link is not valid or has expired. Please request a new one.'
       )
     })
 
@@ -342,7 +342,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'Your password must be at least 8 characters.',
+        'Your password must be at least 8 characters.'
       )
     })
 
@@ -365,7 +365,7 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'Your password can be at most 72 characters.',
+        'Your password can be at most 72 characters.'
       )
     })
   })

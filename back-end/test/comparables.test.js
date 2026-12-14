@@ -37,7 +37,7 @@ const newCheck = apartmentCheck(`test-chk-new-${stamp}`, areaId)
 // a check in a different area, which shouldn't get the test area's comparables
 const otherAreaCheck = apartmentCheck(
   `test-chk-other-${stamp}`,
-  `test-area-other-${stamp}`,
+  `test-area-other-${stamp}`
 )
 const testChecks = [testCheck, newCheck, otherAreaCheck]
 
@@ -59,7 +59,7 @@ const testComparables = [comparable(1, 2), comparable(2, 2), comparable(3, 1)]
 
 describe('comparables routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   before(async () => {
     await ApartmentCheck.insertMany(testChecks)

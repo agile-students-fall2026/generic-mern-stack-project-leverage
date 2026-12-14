@@ -7,7 +7,7 @@ use(chaiHttp)
 
 describe('past negotiations route', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a new renter with two apartment checks of their own, so the tests don't depend on other data
   let token
