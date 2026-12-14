@@ -5,9 +5,9 @@ import Card from '../components/ui/Card.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import SectionTitle from '../components/ui/SectionTitle.jsx'
 import Toggle from '../components/ui/Toggle.jsx'
+import VerifiedBadge from '../components/ui/VerifiedBadge.jsx'
 import SharePopup from '../components/SharePopup.jsx'
 import { clearBankConnection, isBankConnected } from '../data/bankConnection.js'
-import { formatDate } from '../data/format.js'
 import { getReport, refreshReport, saveReportSections } from '../data/api.js'
 
 // Build the shareable sections from the report data.
@@ -145,11 +145,9 @@ export default function ReliabilityReport() {
         subtitle="This is what a landlord sees when you share it."
       />
 
-      {/* Show which bank account and date were verified, with a button to refresh it. */}
+      {/* Show when the report was verified, with a button to refresh it. */}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <p className="inline-block border border-accent bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent">
-          ✓ Verified with {report.bankName} on {formatDate(report.verifiedOn)}
-        </p>
+        <VerifiedBadge date={report.verifiedOn} />
         <button
           type="button"
           onClick={handleRefresh}
