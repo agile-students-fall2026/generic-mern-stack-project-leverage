@@ -17,6 +17,16 @@ export default function LogIn() {
     event.preventDefault()
     setError('')
 
+    // check empty fields here, so the app shows its own red message instead of the browser's pop-up
+    if (!form.email.trim()) {
+      setError('Please enter your email.')
+      return
+    }
+    if (!form.password) {
+      setError('Please enter your password.')
+      return
+    }
+
     try {
       const user = await logIn(form)
       saveToken(user.token)
@@ -33,7 +43,8 @@ export default function LogIn() {
         title="Welcome back"
         subtitle="Log in to see your checks, report and followed areas."
       />
-      <form onSubmit={handleSubmit} className="space-y-4">
+      {/* noValidate turns off the browser's pop-ups; the app and the back-end check the fields instead */}
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           label="Email"
           id="email"
