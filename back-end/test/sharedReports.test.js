@@ -199,4 +199,19 @@ describe('shared reports route: more cases', function () {
       totalPayments: 26,
     })
   })
+
+  it('GET /shared-reports/:linkId sends no sections when the renter chose none', async () => {
+    const renterToken = await renterWithReport()
+    await request
+      .execute(app)
+      .post('/report/sections')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({ sections: [] })
+    const id = await addLink(renterToken)
+
+    const res = await request.execute(app).get(`/shared-reports/${id}`)
+
+    expect(res.body.linkActive).to.equal(true)
+    expect(res.body.sharedSections).to.deep.equal({})
+  })
 })
