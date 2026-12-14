@@ -418,5 +418,22 @@ describe('Auth routes', function () {
 
       expect(login).to.have.status(401)
     })
+
+    it('only changes the password of the account the link belongs to', async () => {
+      const first = await resetAccount()
+      const second = await resetAccount()
+      const token = await giveResetToken(first.email)
+      await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token, password: 'newpass123', confirm: 'newpass123' })
+
+      const login = await request
+        .execute(app)
+        .post('/auth/login')
+        .send({ email: second.email, password: 'password123' })
+
+      expect(login).to.have.status(200)
+    })
   })
 })
