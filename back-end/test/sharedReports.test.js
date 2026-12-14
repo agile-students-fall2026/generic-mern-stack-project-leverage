@@ -181,4 +181,22 @@ describe('shared reports route: more cases', function () {
     expect(res).to.have.status(404)
     expect(res.body.error).to.equal('Report not found')
   })
+
+  it('GET /shared-reports/:linkId sends only the sections the renter chose', async () => {
+    const renterToken = await renterWithReport()
+    await request
+      .execute(app)
+      .post('/report/sections')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({ sections: ['onTime'] })
+    const id = await addLink(renterToken)
+
+    const res = await request.execute(app).get(`/shared-reports/${id}`)
+
+    expect(res).to.have.status(200)
+    expect(res.body.sharedSections).to.deep.equal({
+      onTimePayments: 25,
+      totalPayments: 26,
+    })
+  })
 })
