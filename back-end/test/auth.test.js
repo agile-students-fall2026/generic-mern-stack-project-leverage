@@ -368,5 +368,35 @@ describe('Auth routes', function () {
         'Your password can be at most 72 characters.',
       )
     })
+
+    // every account these tests make, so after() can delete them
+    const resetEmails = []
+    const resetAccount = async () => {
+      const { account } = await signUp()
+      resetEmails.push(account.email)
+      return account
+    }
+    after(async () => {
+      await User.deleteMany({ email: { $in: resetEmails } })
+    })
+
+    it('stops an older reset link working once a new one is requested', async () => {
+      const account = await resetAccount()
+      const oldToken = await giveResetToken(account.email)
+      await request
+        .execute(app)
+        .post('/auth/forgot-password')
+        .send({ email: account.email })
+
+      const res = await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token: oldToken, password: 'newpass123', confirm: 'newpass123' })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal(
+        'This reset link is not valid or has expired. Please request a new one.',
+      )
+    })
   })
 })
