@@ -1,5 +1,7 @@
 # Leverage
 
+![tests](https://github.com/agile-students-fall2026/generic-mern-stack-project-leverage/actions/workflows/tests.yml/badge.svg)
+
 Leverage is a mobile web app that helps renters make better decisions when renting an apartment or negotiating their rent.
 
 ## Product Vision Statement
