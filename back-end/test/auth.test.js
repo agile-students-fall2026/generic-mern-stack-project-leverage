@@ -391,12 +391,32 @@ describe('Auth routes', function () {
       const res = await request
         .execute(app)
         .post('/auth/reset-password')
-        .send({ token: oldToken, password: 'newpass123', confirm: 'newpass123' })
+        .send({
+          token: oldToken,
+          password: 'newpass123',
+          confirm: 'newpass123',
+        })
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
         'This reset link is not valid or has expired. Please request a new one.',
       )
+    })
+
+    it('stops the old password working after a reset', async () => {
+      const account = await resetAccount()
+      const token = await giveResetToken(account.email)
+      await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token, password: 'newpass123', confirm: 'newpass123' })
+
+      const login = await request
+        .execute(app)
+        .post('/auth/login')
+        .send({ email: account.email, password: 'password123' })
+
+      expect(login).to.have.status(401)
     })
   })
 })
