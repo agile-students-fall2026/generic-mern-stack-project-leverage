@@ -7,6 +7,10 @@ import { resetPassword } from '../data/api.js'
 
 const MIN_PASSWORD_LENGTH = 8
 
+// the back-end's error for a reset link that is wrong, expired or already used
+const INVALID_LINK_ERROR =
+  'This reset link is not valid or has expired. Please request a new one.'
+
 export default function ResetPassword() {
   // the token from the reset link
   const [searchParams] = useSearchParams()
@@ -15,7 +19,9 @@ export default function ResetPassword() {
   const [form, setForm] = useState({ password: '', confirm: '' })
   const [updated, setUpdated] = useState(false)
   const [error, setError] = useState('')
-
+  // a link with no token can never work, so treat it as invalid straight away
+  const [linkInvalid, setLinkInvalid] = useState(token === '')
+  
   const updateField = event =>
     setForm({ ...form, [event.target.name]: event.target.value })
 
