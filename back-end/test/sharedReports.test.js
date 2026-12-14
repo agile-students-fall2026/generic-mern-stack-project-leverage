@@ -214,4 +214,21 @@ describe('shared reports route: more cases', function () {
     expect(res.body.linkActive).to.equal(true)
     expect(res.body.sharedSections).to.deep.equal({})
   })
+
+  it('GET /shared-reports/:linkId shows the report again when the link is turned back on', async () => {
+    const renterToken = await renterWithReport()
+    const id = await addLink(renterToken)
+    for (const active of [false, true]) {
+      await request
+        .execute(app)
+        .post(`/share-links/${id}`)
+        .set('Authorization', `JWT ${renterToken}`)
+        .send({ active })
+    }
+
+    const res = await request.execute(app).get(`/shared-reports/${id}`)
+
+    expect(res.body.linkActive).to.equal(true)
+    expect(res.body.sharedSections).to.have.property('monthsVerified')
+  })
 })
