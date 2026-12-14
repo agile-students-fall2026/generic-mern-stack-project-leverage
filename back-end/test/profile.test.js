@@ -10,7 +10,7 @@ use(chaiHttp)
 
 describe('Profile routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   let token
 
@@ -103,7 +103,7 @@ describe('Profile routes', function () {
       expect(res.body.error).to.equal('Please enter a valid email address.')
     })
 
-        it('saves a profile with an empty city', async () => {
+    it('saves a profile with an empty city', async () => {
       const email = `no-city-${Date.now()}@example.com`
       const res = await request
         .execute(app)
@@ -145,7 +145,7 @@ describe('Profile routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal(
-        'An account with this email already exists.',
+        'An account with this email already exists.'
       )
     })
 
@@ -162,7 +162,9 @@ describe('Profile routes', function () {
   describe('POST /profile/delete', () => {
     // signs up a new account to delete and returns its email, password and token
     const newAccount = async () => {
-      const email = `delete-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`
+      const email = `delete-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}@example.com`
       const password = 'password123'
       const res = await request
         .execute(app)
@@ -196,13 +198,13 @@ describe('Profile routes', function () {
 
       // their data is gone
       expect(await FollowedArea.countDocuments({ user: account.id })).to.equal(
-        0,
+        0
       )
 
       expect(
         await LinkOpen.countDocuments({
           $or: [{ renter: account.id }, { landlord: account.id }],
-        }),
+        })
       ).to.equal(0)
 
       // they can't log in any more

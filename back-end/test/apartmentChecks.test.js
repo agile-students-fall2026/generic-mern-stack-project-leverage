@@ -19,7 +19,7 @@ const astoriaApartment = {
 describe('apartment check routes', () => {
   describe('GET /apartment-checks', function () {
     // the first database request can take a few seconds while the app connects
-    this.timeout(10000)
+    this.timeout(20000)
 
     // a new user with two saved checks, so the tests never depend on the seed
     let token
@@ -106,7 +106,7 @@ describe('apartment check routes', () => {
 
   describe('POST /apartment-checks', function () {
     // the first database request can take a few seconds while the app connects
-    this.timeout(10000)
+    this.timeout(20000)
 
     // a new user, so the saved checks never mix with other data
     let token
@@ -169,7 +169,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please enter the address and the asking rent.',
+            'Please enter the address and the asking rent.'
           )
           done()
         })
@@ -211,7 +211,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please choose the number of bedrooms and bathrooms.',
+            'Please choose the number of bedrooms and bathrooms.'
           )
           done()
         })
@@ -265,7 +265,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please enter the address and the asking rent.',
+            'Please enter the address and the asking rent.'
           )
           done()
         })
@@ -281,7 +281,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please enter the address and the asking rent.',
+            'Please enter the address and the asking rent.'
           )
           done()
         })
@@ -296,7 +296,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please enter an asking rent between $100 and $50,000.',
+            'Please enter an asking rent between $100 and $50,000.'
           )
           done()
         })
@@ -312,7 +312,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please enter an asking rent between $100 and $50,000.',
+            'Please enter an asking rent between $100 and $50,000.'
           )
           done()
         })
@@ -358,7 +358,7 @@ describe('apartment check routes', () => {
           expect(err).to.be.null
           expect(res).to.have.status(400)
           expect(res.body.error).to.equal(
-            'Please keep the address to 200 characters or fewer.',
+            'Please keep the address to 200 characters or fewer.'
           )
           done()
         })

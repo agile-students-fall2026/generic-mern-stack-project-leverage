@@ -34,7 +34,7 @@ function setFollowing(token, areaId, following) {
 
 describe('followed areas routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a new user who follows three areas, so the tests don't depend on the seed
   let token

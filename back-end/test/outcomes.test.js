@@ -7,7 +7,7 @@ use(chaiHttp)
 
 describe('outcomes routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a new renter with their own apartment check, so the tests don't depend on other data
   let token
@@ -111,7 +111,7 @@ describe('outcomes routes', function () {
       .send({ outcome: 'rent-lowered', finalRent: 0 })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'The final rent must be between $100 and $50,000.',
+      'The final rent must be between $100 and $50,000.'
     )
   })
 
@@ -124,7 +124,7 @@ describe('outcomes routes', function () {
       .send({ outcome: 'rent-lowered', finalRent: 50001 })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'The final rent must be between $100 and $50,000.',
+      'The final rent must be between $100 and $50,000.'
     )
   })
 
@@ -137,7 +137,7 @@ describe('outcomes routes', function () {
       .send({ outcome: 'rent-lowered', finalRent: 2800 })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'The final rent must be lower than the asking rent of $2,650.',
+      'The final rent must be lower than the asking rent of $2,650.'
     )
   })
 
@@ -150,7 +150,7 @@ describe('outcomes routes', function () {
       .send({ outcome: 'increase-reduced', finalRent: 2650 })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'The final rent must be lower than the asking rent of $2,650.',
+      'The final rent must be lower than the asking rent of $2,650.'
     )
   })
 

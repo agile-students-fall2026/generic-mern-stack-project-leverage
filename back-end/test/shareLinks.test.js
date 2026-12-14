@@ -17,7 +17,7 @@ const newLink = () => {
 
 describe('share links routes', function () {
   // The first database request can take a few seconds while the app connects.
-  this.timeout(10000)
+  this.timeout(20000)
 
   // Sign up a new renter, so these tests never depend on other data.
   let token
@@ -77,7 +77,7 @@ describe('share links routes', function () {
 
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'Please enter who you are sharing this link with.',
+      'Please enter who you are sharing this link with.'
     )
   })
 
@@ -91,7 +91,7 @@ describe('share links routes', function () {
 
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'The link name must be 60 characters or fewer.',
+      'The link name must be 60 characters or fewer.'
     )
   })
 
@@ -178,7 +178,7 @@ describe('share links routes', function () {
     expect(res.body.error).to.equal('The link name cannot be empty.')
   })
 
-    // A new name has the same 60-character limit as a new link.
+  // A new name has the same 60-character limit as a new link.
   it('POST /share-links/:linkId rejects a name longer than 60 characters', async () => {
     const res = await request
       .execute(app)
@@ -188,7 +188,7 @@ describe('share links routes', function () {
 
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'The link name must be 60 characters or fewer.',
+      'The link name must be 60 characters or fewer.'
     )
   })
 
@@ -214,7 +214,7 @@ describe('share links routes', function () {
 
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal(
-      'Provide a name or active status to update.',
+      'Provide a name or active status to update.'
     )
   })
 

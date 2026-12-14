@@ -7,7 +7,7 @@ use(chaiHttp)
 
 describe('bank connection routes', function () {
   // The first database request can take a few seconds while the app connects.
-  this.timeout(10000)
+  this.timeout(20000)
 
   // A new renter for these tests, so they never depend on the seed or other tests.
   let token
@@ -76,7 +76,7 @@ describe('bank connection routes', function () {
     expect(getRes.body).to.deep.equal({ connected: false })
   })
 
-    // Disconnecting turns off every one of the renter's share links, so landlords can't keep seeing the report.
+  // Disconnecting turns off every one of the renter's share links, so landlords can't keep seeing the report.
   it('POST /bank-connection turns off share links when disconnecting', async () => {
     const renterToken = await getToken()
     await request
@@ -147,7 +147,6 @@ describe('bank connection routes', function () {
       .set('Authorization', `JWT ${renterToken}`)
     expect(linksRes.body[0].active).to.equal(false)
   })
-
 
   // Only true or false is accepted.
   it('POST /bank-connection rejects a connected value that is not true or false', async () => {

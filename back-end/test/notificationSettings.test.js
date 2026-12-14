@@ -7,7 +7,7 @@ use(chaiHttp)
 
 describe('notification settings routes', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a new user, so these tests start with no saved settings
   let token

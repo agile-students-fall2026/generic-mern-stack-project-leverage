@@ -8,7 +8,7 @@ use(chaiHttp)
 
 describe('negotiation message route', function () {
   // the first database request can take a few seconds while the app connects
-  this.timeout(10000)
+  this.timeout(20000)
 
   // a new renter with their own apartment check and report, so the tests don't depend on the seed
   let token
@@ -159,7 +159,7 @@ describe('negotiation message route', function () {
       .send({ checkId, proposedRent: 2650 })
     expect(res).to.have.status(200)
     expect(res.body.message).to.include(
-      'I found 1 comparable 3-bedroom apartment nearby.',
+      'I found 1 comparable 3-bedroom apartment nearby.'
     )
     expect(res.body.message).to.not.include('apartments nearby.')
   })
@@ -183,7 +183,7 @@ describe('negotiation message route', function () {
       .send({ checkId: newCheckRes.body.id, proposedRent: 2600 })
     expect(res).to.have.status(200)
     expect(res.body.message).to.include(
-      'I found 1 comparable 3-bedroom apartment nearby.',
+      'I found 1 comparable 3-bedroom apartment nearby.'
     )
   })
 
