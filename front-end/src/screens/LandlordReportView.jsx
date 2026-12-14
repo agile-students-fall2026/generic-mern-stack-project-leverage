@@ -51,6 +51,20 @@ export default function LandlordReportView() {
       .catch(() => setIsLandlord(false))
   }, [])
 
+  // a way to leave the page: landlords go to their reports, everyone else can log in
+  const wayForward = isLandlord ? (
+    <div className="mt-8">
+      <Button to="/landlord/reports">Go to received reports</Button>
+    </div>
+  ) : (
+    <p className="mt-8 text-sm text-muted">
+      Are you a landlord?{' '}
+      <Link to="/login" className="font-semibold text-accent hover:underline">
+        Log in
+      </Link>
+    </p>
+  )
+
   const header = openedFromShareLink && (
     <p className="mb-8 border-b border-line pb-4 text-lg font-bold tracking-tight">
       Leverage
@@ -69,6 +83,7 @@ export default function LandlordReportView() {
           title="This link isn't valid"
           subtitle="Check the link the renter sent you."
         />
+        {wayForward}
       </div>
     )
   }
@@ -81,6 +96,7 @@ export default function LandlordReportView() {
           title="This report is no longer available"
           subtitle="The renter has turned off this share link."
         />
+        {wayForward}
       </div>
     )
   }
@@ -108,6 +124,7 @@ export default function LandlordReportView() {
           ))}
         </dl>
       </Card>
+      {wayForward}
     </div>
   )
 }
