@@ -2,6 +2,7 @@ import { use, expect } from 'chai'
 import { default as chaiHttp, request } from 'chai-http'
 import app from '../app.js'
 import LinkOpen from '../models/LinkOpen.js'
+import ShareLink from '../models/ShareLink.js'
 import { getToken } from './helpers.js'
 
 use(chaiHttp)
@@ -130,5 +131,54 @@ describe('shared reports route', function () {
         expect(res.body).to.have.property('error')
         done()
       })
+  })
+})
+
+describe('shared reports route: more cases', function () {
+  this.timeout(10000)
+
+  // every link these tests make, so after() can delete them
+  const createdLinkIds = []
+
+  // makes a share link for a renter and returns its id
+  const addLink = async renterToken => {
+    const id = newLinkId()
+    await request
+      .execute(app)
+      .post('/share-links')
+      .set('Authorization', `JWT ${renterToken}`)
+      .send({
+        id,
+        url: `http://localhost:5173/r/${id}`,
+        sharedWith: 'Test landlord',
+      })
+    createdLinkIds.push(id)
+    return id
+  }
+
+  // a renter who has connected their bank, so they have a report
+  const renterWithReport = async () => {
+    const renterToken = await getToken()
+    await request
+      .execute(app)
+      .post('/bank-connection')
+      .set('Authorization', `JWT ${renterToken}`)
+    return renterToken
+  }
+
+  // delete only the links and opens these tests made
+  after(async () => {
+    await ShareLink.deleteMany({ id: { $in: createdLinkIds } })
+    await LinkOpen.deleteMany({ linkId: { $in: createdLinkIds } })
+  })
+
+  it('GET /shared-reports/:linkId returns 404 when the renter has no report', async () => {
+    const renterToken = await getToken()
+    const id = await addLink(renterToken)
+
+    const res = await request.execute(app).get(`/shared-reports/${id}`)
+
+    expect(res).to.have.status(404)
+    expect(res.body.error).to.equal('Report not found')
   })
 })
