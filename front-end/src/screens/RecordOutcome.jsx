@@ -38,10 +38,13 @@ export default function RecordOutcome() {
 
   if (check === null) {
     return (
-      <ScreenTitle
-        title="Apartment not found"
-        subtitle="Go back to Negotiate and choose an apartment."
-      />
+      <div>
+        <ScreenTitle
+          title="Apartment not found"
+          subtitle="Choose an apartment from your list to continue."
+        />
+        <Button to="/negotiate">Go back to Negotiate</Button>
+      </div>
     )
   }
 
@@ -160,11 +163,13 @@ export default function RecordOutcome() {
         )}
 
         <Button type="submit" disabled={!outcome || unchanged}>
-          {justSaved
-            ? 'Saved'
-            : savedOutcome
-              ? 'Update outcome'
-              : 'Save outcome'}
+          {!outcome
+            ? 'Choose what happened'
+            : justSaved
+              ? 'Saved'
+              : savedOutcome
+                ? 'Update outcome'
+                : 'Save outcome'}
         </Button>
       </form>
     </div>

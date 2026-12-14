@@ -57,14 +57,27 @@ router.get('/:checkId', requireAuth, async (req, res) => {
 // the same messages the form showed before
 const rentMessage = 'Please enter the address and the asking rent.'
 const roomsMessage = 'Please choose the number of bedrooms and bathrooms.'
+const addressMessage = 'Please keep the address to 200 characters or fewer.'
+const rangeMessage = 'Please enter an asking rent between $100 and $50,000.'
 
 // works out the fair-price result for a new apartment and saves it for the logged-in user
 router.post(
   '/',
   requireAuth,
   requireRenter,
-  body('address').trim().notEmpty().withMessage(rentMessage),
-  body('askingRent').isFloat({ gt: 0 }).withMessage(rentMessage).toFloat(),
+  body('address')
+    .trim()
+    .notEmpty()
+    .withMessage(rentMessage)
+    .isLength({ max: 200 })
+    .withMessage(addressMessage),
+  // a missing or negative rent gets the first message, a rent outside the range gets the second
+  body('askingRent')
+    .isFloat({ gt: 0 })
+    .withMessage(rentMessage)
+    .isFloat({ min: 100, max: 50000 })
+    .withMessage(rangeMessage)
+    .toFloat(),
   // bedrooms 0 (studio) to 4 (4+), bathrooms 1 to 3 (3+), the same choices as the form
   body('bedrooms').isInt({ min: 0, max: 4 }).withMessage(roomsMessage).toInt(),
   body('bathrooms').isInt({ min: 1, max: 3 }).withMessage(roomsMessage).toInt(),

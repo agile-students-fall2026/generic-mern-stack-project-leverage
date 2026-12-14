@@ -82,6 +82,34 @@ describe('Auth routes', function () {
       )
     })
 
+    it('accepts a name of 80 characters', async () => {
+      const { res } = await signUp({ name: 'a'.repeat(80) })
+
+      expect(res).to.have.status(201)
+    })
+
+    it('rejects a name longer than 80 characters', async () => {
+      const { res } = await signUp({ name: 'a'.repeat(81) })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal('Your name can be at most 80 characters.')
+    })
+
+    it('accepts a password of 72 characters', async () => {
+      const { res } = await signUp({ password: 'a'.repeat(72) })
+
+      expect(res).to.have.status(201)
+    })
+
+    it('rejects a password longer than 72 characters', async () => {
+      const { res } = await signUp({ password: 'a'.repeat(73) })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal(
+        'Your password can be at most 72 characters.',
+      )
+    })
+
     it('rejects an email that is not valid', async () => {
       const { res } = await signUp({ email: 'not-an-email' })
 
@@ -326,6 +354,19 @@ describe('Auth routes', function () {
 
       expect(res).to.have.status(400)
       expect(res.body.error).to.equal('The passwords do not match.')
+    })
+
+    it('rejects a new password longer than 72 characters', async () => {
+      const long = 'a'.repeat(73)
+      const res = await request
+        .execute(app)
+        .post('/auth/reset-password')
+        .send({ token: 'any', password: long, confirm: long })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal(
+        'Your password can be at most 72 characters.',
+      )
     })
   })
 })

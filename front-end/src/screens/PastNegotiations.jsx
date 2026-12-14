@@ -59,9 +59,17 @@ export default function PastNegotiations() {
                   <p className="font-semibold">
                     {item.address ?? 'Address not available'}
                   </p>
-                  {item.finalRent && (
-                    <p className="font-semibold">
-                      {formatRent(item.finalRent)}/mo
+                  {item.askingRent && (
+                    <p className="shrink-0 text-right text-sm">
+                      Asking {formatRent(item.askingRent)}
+                      {item.finalRent ? (
+                        <span className="font-semibold">
+                          {' '}
+                          → {formatRent(item.finalRent)}/mo
+                        </span>
+                      ) : (
+                        '/mo'
+                      )}
                     </p>
                   )}
                 </div>

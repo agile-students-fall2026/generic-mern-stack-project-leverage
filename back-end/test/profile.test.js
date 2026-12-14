@@ -81,6 +81,17 @@ describe('Profile routes', function () {
       expect(res.body.error).to.equal('Please enter your name.')
     })
 
+    it('rejects a name longer than 80 characters', async () => {
+      const res = await request
+        .execute(app)
+        .post('/profile')
+        .set('Authorization', `JWT ${token}`)
+        .send({ name: 'a'.repeat(81), email: 'someone@example.com' })
+
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal('Your name can be at most 80 characters.')
+    })
+
     it('rejects an email that is not valid', async () => {
       const res = await request
         .execute(app)
@@ -92,15 +103,28 @@ describe('Profile routes', function () {
       expect(res.body.error).to.equal('Please enter a valid email address.')
     })
 
-    it('rejects an empty city', async () => {
+        it('saves a profile with an empty city', async () => {
+      const email = `no-city-${Date.now()}@example.com`
       const res = await request
         .execute(app)
         .post('/profile')
         .set('Authorization', `JWT ${token}`)
-        .send({ name: 'Test User', email: 'someone@example.com', city: '' })
+        .send({ name: 'No City', email, city: '' })
 
-      expect(res).to.have.status(400)
-      expect(res.body.error).to.equal('Please enter your city.')
+      expect(res).to.have.status(200)
+      expect(res.body).to.include({ name: 'No City', email, city: '' })
+    })
+
+    it('saves a profile when no city is sent', async () => {
+      const email = `missing-city-${Date.now()}@example.com`
+      const res = await request
+        .execute(app)
+        .post('/profile')
+        .set('Authorization', `JWT ${token}`)
+        .send({ name: 'Missing City', email })
+
+      expect(res).to.have.status(200)
+      expect(res.body).to.include({ name: 'Missing City', email, city: '' })
     })
 
     it("rejects another account's email", async () => {

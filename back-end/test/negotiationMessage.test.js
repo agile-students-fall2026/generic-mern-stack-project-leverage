@@ -25,20 +25,21 @@ describe('negotiation message route', function () {
       .send({
         address: '31-18 30th Ave, Apt 4B, Astoria',
         askingRent: 2650,
-        bedrooms: 2,
-        bathrooms: 1,
+        bedrooms: 3,
+        bathrooms: 2,
       })
     checkId = checkRes.body.id
 
-    // one comparable apartment for this check
+    // one comparable apartment in Astoria with 3 bedrooms and 2 bathrooms
+    // (the seed data has no apartments this size in Astoria, so this is the only one)
     await Comparable.create({
       id: `cmp-${checkId}`,
       checkId,
       address: '28-40 33rd St',
       areaId: 'astoria',
       rent: 2425,
-      bedrooms: 2,
-      bathrooms: 1,
+      bedrooms: 3,
+      bathrooms: 2,
       distanceMiles: 0.3,
     })
 
@@ -158,13 +159,13 @@ describe('negotiation message route', function () {
       .send({ checkId, proposedRent: 2650 })
     expect(res).to.have.status(200)
     expect(res.body.message).to.include(
-      'I found 1 comparable 2-bedroom apartment nearby.',
+      'I found 1 comparable 3-bedroom apartment nearby.',
     )
     expect(res.body.message).to.not.include('apartments nearby.')
   })
 
-  // With no comparable apartments, the message only uses the local average range.
-  it('POST /negotiation-message leaves out comparables when there are none', async () => {
+  // A new check in the same area and size finds the same comparables as the Comparables screen.
+  it('POST /negotiation-message counts comparables by area and size, not by check', async () => {
     const newCheckRes = await request
       .execute(app)
       .post('/apartment-checks')
@@ -172,8 +173,32 @@ describe('negotiation message route', function () {
       .send({
         address: '45-10 Broadway, Astoria',
         askingRent: 2600,
-        bedrooms: 2,
-        bathrooms: 1,
+        bedrooms: 3,
+        bathrooms: 2,
+      })
+    const res = await request
+      .execute(app)
+      .post('/negotiation-message')
+      .set('Authorization', `JWT ${token}`)
+      .send({ checkId: newCheckRes.body.id, proposedRent: 2600 })
+    expect(res).to.have.status(200)
+    expect(res.body.message).to.include(
+      'I found 1 comparable 3-bedroom apartment nearby.',
+    )
+  })
+
+  // With no comparable apartments, the message only uses the local average range.
+  it('POST /negotiation-message leaves out comparables when there are none', async () => {
+    // no comparable apartments in Astoria have 4 bedrooms and 3 bathrooms
+    const newCheckRes = await request
+      .execute(app)
+      .post('/apartment-checks')
+      .set('Authorization', `JWT ${token}`)
+      .send({
+        address: '45-10 Broadway, Astoria',
+        askingRent: 2600,
+        bedrooms: 4,
+        bathrooms: 3,
       })
     const res = await request
       .execute(app)
@@ -194,6 +219,17 @@ describe('negotiation message route', function () {
       .send({ checkId, proposedRent: '' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Please enter the proposed rent.')
+  })
+
+  // A negative proposed rent should say it must be more than 0.
+  it('POST /negotiation-message rejects a negative proposed rent', async () => {
+    const res = await request
+      .execute(app)
+      .post('/negotiation-message')
+      .set('Authorization', `JWT ${token}`)
+      .send({ checkId, proposedRent: -5 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('The proposed rent must be more than 0.')
   })
 
   // A current rent of 0 or less should return a 400.

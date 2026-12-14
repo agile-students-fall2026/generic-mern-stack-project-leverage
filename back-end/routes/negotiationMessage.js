@@ -115,8 +115,11 @@ const router = express.Router()
 const messageChecks = [
   body('checkId').trim().notEmpty().withMessage('Please choose an apartment.'),
   body('proposedRent')
-    .isFloat({ gt: 0 })
+    .notEmpty()
     .withMessage('Please enter the proposed rent.')
+    .bail()
+    .isFloat({ gt: 0 })
+    .withMessage('The proposed rent must be more than 0.')
     .toFloat(),
   body('currentRent')
     .optional({ values: 'falsy' })
@@ -149,9 +152,9 @@ router.post('/', requireAuth, messageChecks, validate, async (req, res) => {
     }
 
     const area = await Area.findOne({ id: check.areaId })
-    // the same comparable apartments the Negotiation message screen shows for this check
+    // the same comparable apartments the Comparables screen shows: same area and size
     const comparableCount = await Comparable.countDocuments({
-      checkId: check.id,
+      areaId: check.areaId,
       bedrooms: check.bedrooms,
       bathrooms: check.bathrooms,
     })

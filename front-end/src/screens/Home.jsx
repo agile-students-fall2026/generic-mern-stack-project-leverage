@@ -9,6 +9,7 @@ const TOOLS = [
   { label: 'Reliability Report', to: '/report' },
   { label: 'Followed areas', to: '/followed-areas' },
   { label: 'Negotiate', to: '/negotiate' },
+  { label: 'Past negotiations', to: '/past-negotiations' },
   { label: 'Explore areas', to: '/explore' },
 ]
 
