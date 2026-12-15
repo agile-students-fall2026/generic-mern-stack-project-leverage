@@ -41,7 +41,8 @@ function BarRow({ homePath, buttonLabel, onButtonClick, dark, onBack }) {
             type="button"
             onClick={onBack}
             aria-label="Go back"
-            className="text-lg font-semibold text-ink"
+            // 44 by 44 pixels, so it's easy to tap on a phone
+            className="-ml-3 flex h-11 w-11 items-center justify-center text-lg font-semibold text-ink"
           >
             ←
           </button>
