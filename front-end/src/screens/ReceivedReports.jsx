@@ -30,10 +30,20 @@ function ReportList({ reports }) {
 
 export default function ReceivedReports() {
   const [reports, setReports] = useState([])
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
-    getReceivedReports().then(setReports)
+    getReceivedReports().then(found => {
+      setReports(found)
+      setLoaded(true)
+    })
   }, [])
+
+  // only say there are none once the list has loaded, so it doesn't flash
+  let noReports = false
+  if (loaded && reports.length === 0) {
+    noReports = true
+  }
 
   const newReports = reports.filter(report => report.isNew)
   const earlierReports = reports.filter(report => !report.isNew)
@@ -44,6 +54,12 @@ export default function ReceivedReports() {
         title="Received reports"
         subtitle="Reliability Reports renters have shared with you."
       />
+      {noReports && (
+        <p className="text-sm text-muted">
+          No reports yet. When a renter shares their Reliability Report with
+          you, it will show up here.
+        </p>
+      )}
       {newReports.length > 0 && (
         <>
           <SectionTitle>New</SectionTitle>
