@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
+import Button from '../components/ui/Button.jsx'
 import Card from '../components/ui/Card.jsx'
 import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import VerifiedBadge from '../components/ui/VerifiedBadge.jsx'
-import { getSharedReport } from '../data/api.js'
+import { getMe, getSharedReport, hasToken } from '../data/api.js'
 
 function buildRows(sections) {
   const rows = []
@@ -35,10 +36,34 @@ export default function LandlordReportView() {
   const { reportId, linkId } = useParams()
   const openedFromShareLink = Boolean(linkId)
   const [report, setReport] = useState(undefined)
+  // true when the person viewing is a logged-in landlord
+  const [isLandlord, setIsLandlord] = useState(false)
 
   useEffect(() => {
     getSharedReport(reportId ?? linkId).then(found => setReport(found ?? null))
   }, [reportId, linkId])
+
+  // only ask who is logged in if there is a saved login token
+  useEffect(() => {
+    if (!hasToken()) return
+    getMe()
+      .then(me => setIsLandlord(me.role === 'landlord'))
+      .catch(() => setIsLandlord(false))
+  }, [])
+
+  // a way to leave the page: landlords go to their reports, everyone else can log in
+  const wayForward = isLandlord ? (
+    <div className="mt-8">
+      <Button to="/landlord/reports">Go to received reports</Button>
+    </div>
+  ) : (
+    <p className="mt-8 text-sm text-muted">
+      Are you a landlord?{' '}
+      <Link to="/login" className="font-semibold text-accent hover:underline">
+        Log in
+      </Link>
+    </p>
+  )
 
   const header = openedFromShareLink && (
     <p className="mb-8 border-b border-line pb-4 text-lg font-bold tracking-tight">
@@ -58,6 +83,7 @@ export default function LandlordReportView() {
           title="This link isn't valid"
           subtitle="Check the link the renter sent you."
         />
+        {wayForward}
       </div>
     )
   }
@@ -70,6 +96,7 @@ export default function LandlordReportView() {
           title="This report is no longer available"
           subtitle="The renter has turned off this share link."
         />
+        {wayForward}
       </div>
     )
   }
@@ -95,6 +122,7 @@ export default function LandlordReportView() {
           ))}
         </dl>
       </Card>
+      {wayForward}
     </div>
   )
 }
