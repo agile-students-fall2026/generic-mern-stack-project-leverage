@@ -4,6 +4,10 @@
 
 Leverage is a mobile web app that helps renters make better decisions when renting an apartment or negotiating their rent.
 
+**Live app:** http://159.203.113.115
+
+Log in as the demo renter `maya.rahman@example.com` / `password123`, or the demo landlord `daniel.ortiz@example.com` / `password123`. It's a mobile web app, so it looks best at phone size.
+
 ## Product Vision Statement
 
 For renters in expensive cities, especially students, recent graduates and international renters with limited credit history, who struggle to tell whether a rent is fair and to prove they are reliable tenants, Leverage is a mobile web app that compares an apartment's rent with similar apartments nearby, tracks where local rents are heading, and turns a renter's payment history into a verified Reliability Report they can share privately. Unlike rental listing sites that only show asking prices, Leverage gives renters real evidence they can use when applying for an apartment or negotiating a rent increase.
@@ -205,6 +209,70 @@ Every push and pull request runs the GitHub Actions workflow in `.github/workflo
 - **front-end**: runs `npm run lint` and `npm run build`
 
 No real credentials are used, so the workflow never touches the Atlas database. To see the results, open the **Actions** tab on GitHub, or look at the checks at the bottom of a pull request. The badge at the top of this README shows whether the latest run passed.
+
+### Deployment
+
+The live app runs on a Digital Ocean Droplet (Ubuntu 24.04, 1 GB, New York) at http://159.203.113.115. The front-end and the back-end run on the same Droplet, each on its own port:
+
+| Part      | Where it runs                             | How                                                                                              |
+| --------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Front-end | Port 80, at http://159.203.113.115        | Built with `npm run build` and served by Nginx from `/var/www/leverage`                          |
+| Back-end  | Port 3000, at http://159.203.113.115:3000 | Kept running by pm2 as `leverage-back-end`                                                       |
+| Database  | MongoDB Atlas                             | The same database as local development. Atlas **Network Access** allows the Droplet's IP address |
+
+These steps are for a team member whose SSH key has been added to the Droplet. Log in with:
+
+```bash
+ssh root@159.203.113.115
+```
+
+The code is cloned at `/root/generic-mern-stack-project-leverage`. Node 22, git and pm2 are installed.
+
+**Back-end (first time).** Type `back-end/.env` in by hand on the Droplet, with the same values as your local one (from the team's Discord channel). Never commit it or paste it anywhere.
+
+```bash
+cd ~/generic-mern-stack-project-leverage/back-end
+nano .env
+npm install
+pm2 start server.js --name leverage-back-end
+pm2 save
+pm2 startup
+```
+
+`pm2 startup` prints one more command to run, so the back-end starts again if the Droplet restarts. Check it with `pm2 status`, or open http://159.203.113.115:3000, which shows `Leverage back-end is running`.
+
+**Front-end (first time).** The front-end's `.env` points it at the back-end on the Droplet. It has no secrets.
+
+```bash
+cd ~/generic-mern-stack-project-leverage/front-end
+echo "VITE_SERVER_HOSTNAME=http://159.203.113.115:3000" > .env
+npm install
+npm run build
+mkdir -p /var/www/leverage
+cp -r dist/* /var/www/leverage/
+apt install -y nginx
+cp ../deployment/nginx-leverage.conf /etc/nginx/sites-available/leverage
+ln -s /etc/nginx/sites-available/leverage /etc/nginx/sites-enabled/
+rm /etc/nginx/sites-enabled/default
+nginx -t
+systemctl reload nginx
+```
+
+The Nginx site in `deployment/nginx-leverage.conf` serves the built app on port 80, and sends every path that isn't a real file to `index.html`, so reloading a screen like `/report` works.
+
+**Redeploying after new merges to `master`:**
+
+```bash
+ssh root@159.203.113.115
+cd ~/generic-mern-stack-project-leverage
+git pull
+cd back-end && npm install && pm2 restart leverage-back-end
+cd ../front-end && npm install && npm run build && cp -r dist/* /var/www/leverage/
+```
+
+Then open http://159.203.113.115, log in as Maya and click through one screen to check it.
+
+**Don't run `npm run seed` on the Droplet without telling the team first.** The live app uses the same Atlas database, so it would reset the demo data and remove every account made since.
 
 ### Other commands
 
