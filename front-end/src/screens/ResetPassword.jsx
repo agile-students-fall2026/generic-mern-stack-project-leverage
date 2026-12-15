@@ -7,6 +7,10 @@ import { resetPassword } from '../data/api.js'
 
 const MIN_PASSWORD_LENGTH = 8
 
+// the back-end's error for a reset link that is wrong, expired or already used
+const INVALID_LINK_ERROR =
+  'This reset link is not valid or has expired. Please request a new one.'
+
 export default function ResetPassword() {
   // the token from the reset link
   const [searchParams] = useSearchParams()
@@ -15,6 +19,8 @@ export default function ResetPassword() {
   const [form, setForm] = useState({ password: '', confirm: '' })
   const [updated, setUpdated] = useState(false)
   const [error, setError] = useState('')
+  // a link with no token can never work, so treat it as invalid straight away
+  const [linkInvalid, setLinkInvalid] = useState(token === '')
 
   const updateField = event =>
     setForm({ ...form, [event.target.name]: event.target.value })
@@ -31,7 +37,11 @@ export default function ResetPassword() {
       await resetPassword({ ...form, token })
       setUpdated(true)
     } catch (err) {
-      setError(err.message)
+      if (err.message === INVALID_LINK_ERROR) {
+        setLinkInvalid(true)
+      } else {
+        setError(err.message)
+      }
     }
   }
 
@@ -44,6 +54,25 @@ export default function ResetPassword() {
           subtitle="You can now log in with your new password."
         />
         <Button to="/login">Log in</Button>
+      </div>
+    )
+  }
+
+  // a way forward when the link can't be used: ask for a new link or log in
+  if (linkInvalid) {
+    return (
+      <div className="px-5 py-10">
+        <p className="mb-8 text-lg font-bold tracking-tight">Leverage</p>
+        <ScreenTitle
+          title="This reset link isn't valid"
+          subtitle="It may have expired or already been used."
+        />
+        <div className="space-y-3">
+          <Button to="/forgot-password">Request a new link</Button>
+          <Button to="/login" variant="ghost">
+            Log in
+          </Button>
+        </div>
       </div>
     )
   }
