@@ -1,0 +1,53 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# cancel an older run of the same branch when new commits are pushed
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  back-end:
+    runs-on: ubuntu-latest
+    # a throwaway MongoDB just for this run
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    defaults:
+      run:
+        working-directory: back-end
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # a test .env with a random secret, so no real credentials are committed
+      - name: Make a test .env
+        run: |
+          echo "MONGODB_URI=mongodb://localhost:27017" > .env
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "JWT_EXP_DAYS=7" >> .env
+      - run: npm install
+      # runs the tests and prints the code coverage
+      - run: npm run coverage
+
+  front-end:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front-end
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_SERVER_HOSTNAME: http://localhost:3000
