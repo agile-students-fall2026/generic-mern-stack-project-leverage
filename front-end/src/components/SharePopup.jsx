@@ -48,7 +48,7 @@ export default function SharePopup({ onClose }) {
     }
 
     try {
-      await navigator.clipboard.writeText(link.url)
+      await copyText(link.url)
       setCopyStatus('copied')
     } catch {
       setCopyStatus('failed')
