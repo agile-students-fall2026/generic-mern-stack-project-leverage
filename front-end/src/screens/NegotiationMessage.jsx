@@ -13,6 +13,7 @@ import {
   getReport,
 } from '../data/api.js'
 import { isBankConnected } from '../data/bankConnection.js'
+import { copyText } from '../data/clipboard.js'
 import { formatRent } from '../data/format.js'
 
 export default function NegotiationMessage() {

@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import Button from './ui/Button.jsx'
 import { addShareLink } from '../data/api.js'
+import { copyText } from '../data/clipboard.js'
 
 // Create a short ID for the new link.
+// crypto.randomUUID only works on https or localhost, so use getRandomValues, which also works on plain http
 function createLinkId() {
-  return crypto.randomUUID().replaceAll('-', '').slice(0, 12)
+  const bytes = crypto.getRandomValues(new Uint8Array(6))
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
 export default function SharePopup({ onClose }) {

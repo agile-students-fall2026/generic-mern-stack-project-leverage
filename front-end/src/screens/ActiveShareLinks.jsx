@@ -4,6 +4,7 @@ import ScreenTitle from '../components/ui/ScreenTitle.jsx'
 import Toggle from '../components/ui/Toggle.jsx'
 import { formatDate, formatTimestamp } from '../data/format.js'
 import { getShareLinks, updateShareLink } from '../data/api.js'
+import { copyText } from '../data/clipboard.js'
 
 export default function ActiveShareLinks() {
   const [links, setLinks] = useState(null)
