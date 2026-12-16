@@ -102,7 +102,7 @@ export default function NegotiationMessage() {
 
   const copyMessage = async () => {
     try {
-      await navigator.clipboard.writeText(message)
+      await copyText(message)
       setCopyStatus('copied')
     } catch {
       setCopyStatus('failed')

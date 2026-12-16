@@ -63,7 +63,7 @@ export default function ActiveShareLinks() {
   // Copy one link and show "Copied" next to it.
   const copyLink = async link => {
     try {
-      await navigator.clipboard.writeText(link.url)
+      await copyText(link.url)
       setCopiedLinkId(link.id)
     } catch (error) {
       console.error('Could not copy share link:', error)
